@@ -35,10 +35,12 @@ class RegisterController extends Controller
             'referral_code' => ['nullable', 'string', 'exists:users,referral_code'],
         ]);
 
-        // Resolve referrer
+        // Resolve referrer — guard against using a code linked to the same email (self-referral)
         $referrer = null;
         if ($request->filled('referral_code')) {
-            $referrer = User::where('referral_code', $request->referral_code)->first();
+            $referrer = User::where('referral_code', $request->referral_code)
+                ->where('email', '!=', $request->email)   // prevent self-referral
+                ->first();
         }
 
         $user = User::create([

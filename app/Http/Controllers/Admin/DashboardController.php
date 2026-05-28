@@ -43,43 +43,57 @@ class DashboardController extends Controller
 
         // ── Chart data ──────────────────────────────────────────────────────
 
-        // 1. Monthly verifications — last 6 months (line)
-        $monthly = [];
-        for ($i = 5; $i >= 0; $i--) {
-            $m = now()->subMonths($i);
-            $monthly[] = [
-                'label'    => $m->format('M'),
-                'submitted'=> VerificationRequest::whereYear('created_at', $m->year)->whereMonth('created_at', $m->month)->count(),
-                'approved' => VerificationRequest::where('status', 'approved')->whereYear('approved_at', $m->year)->whereMonth('approved_at', $m->month)->count(),
-                'rejected' => VerificationRequest::where('status', 'rejected')->whereYear('updated_at', $m->year)->whereMonth('updated_at', $m->month)->count(),
-            ];
-        }
+        // ── Chart data — all loaded in O(1) queries, not N loops ────────────
+        $sixAgo = now()->subMonths(5)->startOfMonth();
 
-        // 2. Assets by type (doughnut)
-        $assetsByType = Asset::selectRaw('asset_type, count(*) as total')
-            ->groupBy('asset_type')
-            ->pluck('total', 'asset_type')
-            ->toArray();
+        // Monthly verification submissions (1 query)
+        $rawSubmitted = VerificationRequest::where('created_at', '>=', $sixAgo)
+            ->selectRaw("DATE_FORMAT(created_at,'%Y-%m') as ym, count(*) as total")
+            ->groupBy('ym')->pluck('total', 'ym');
 
-        // 3. Verification status breakdown (bar)
-        $verificationByStatus = VerificationRequest::selectRaw('status, count(*) as total')
-            ->groupBy('status')
-            ->pluck('total', 'status')
-            ->toArray();
+        // Monthly approvals (1 query)
+        $rawApproved = VerificationRequest::where('status', 'approved')
+            ->whereNotNull('approved_at')->where('approved_at', '>=', $sixAgo)
+            ->selectRaw("DATE_FORMAT(approved_at,'%Y-%m') as ym, count(*) as total")
+            ->groupBy('ym')->pluck('total', 'ym');
 
-        // 4. Verification stage pipeline (horizontal bar)
-        $verificationByStage = VerificationRequest::whereNotIn('status', ['approved', 'rejected'])
-            ->selectRaw('current_stage, count(*) as total')
-            ->groupBy('current_stage')
-            ->pluck('total', 'current_stage')
-            ->toArray();
+        // Monthly rejections (1 query)
+        $rawRejected = VerificationRequest::where('status', 'rejected')
+            ->where('updated_at', '>=', $sixAgo)
+            ->selectRaw("DATE_FORMAT(updated_at,'%Y-%m') as ym, count(*) as total")
+            ->groupBy('ym')->pluck('total', 'ym');
 
-        // 5. Monthly new users — last 6 months
+        // Monthly new users (1 query)
+        $rawUsers = User::where('created_at', '>=', $sixAgo)
+            ->selectRaw("DATE_FORMAT(created_at,'%Y-%m') as ym, count(*) as total")
+            ->groupBy('ym')->pluck('total', 'ym');
+
+        $monthly      = [];
         $monthlyUsers = [];
         for ($i = 5; $i >= 0; $i--) {
-            $m = now()->subMonths($i);
-            $monthlyUsers[] = User::whereYear('created_at', $m->year)->whereMonth('created_at', $m->month)->count();
+            $m  = now()->subMonths($i);
+            $ym = $m->format('Y-m');
+            $monthly[] = [
+                'label'     => $m->format('M'),
+                'submitted' => $rawSubmitted[$ym] ?? 0,
+                'approved'  => $rawApproved[$ym]  ?? 0,
+                'rejected'  => $rawRejected[$ym]  ?? 0,
+            ];
+            $monthlyUsers[] = $rawUsers[$ym] ?? 0;
         }
+
+        // Assets by type (doughnut)
+        $assetsByType = Asset::selectRaw('asset_type, count(*) as total')
+            ->groupBy('asset_type')->pluck('total', 'asset_type')->toArray();
+
+        // Verification status breakdown (bar)
+        $verificationByStatus = VerificationRequest::selectRaw('status, count(*) as total')
+            ->groupBy('status')->pluck('total', 'status')->toArray();
+
+        // Active pipeline by stage (bar)
+        $verificationByStage = VerificationRequest::whereNotIn('status', ['approved', 'rejected'])
+            ->selectRaw('current_stage, count(*) as total')
+            ->groupBy('current_stage')->pluck('total', 'current_stage')->toArray();
 
         return view('admin.dashboard', compact(
             'stats', 'recentVerifications', 'recentTransfers',

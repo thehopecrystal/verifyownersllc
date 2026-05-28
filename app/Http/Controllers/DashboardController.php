@@ -45,21 +45,28 @@ class DashboardController extends Controller
             ->pluck('total', 'status')
             ->toArray();
 
-        // 3. Monthly registrations — last 6 months (line chart)
+        // 3. Monthly registrations — last 6 months (2 queries total, not 12)
+        $sixMonthsAgo = now()->subMonths(5)->startOfMonth();
+
+        $rawMonthlyAssets = Asset::where('user_id', $user->id)
+            ->where('created_at', '>=', $sixMonthsAgo)
+            ->selectRaw("DATE_FORMAT(created_at,'%Y-%m') as ym, count(*) as total")
+            ->groupBy('ym')->pluck('total', 'ym');
+
+        $rawMonthlyVerified = Asset::where('user_id', $user->id)
+            ->where('status', 'approved')->whereNotNull('approved_at')
+            ->where('approved_at', '>=', $sixMonthsAgo)
+            ->selectRaw("DATE_FORMAT(approved_at,'%Y-%m') as ym, count(*) as total")
+            ->groupBy('ym')->pluck('total', 'ym');
+
         $monthly = [];
         for ($i = 5; $i >= 0; $i--) {
-            $m = now()->subMonths($i);
+            $m  = now()->subMonths($i);
+            $ym = $m->format('Y-m');
             $monthly[] = [
-                'label'  => $m->format('M'),
-                'assets' => Asset::where('user_id', $user->id)
-                                ->whereYear('created_at', $m->year)
-                                ->whereMonth('created_at', $m->month)
-                                ->count(),
-                'verified' => Asset::where('user_id', $user->id)
-                                ->where('status', 'approved')
-                                ->whereYear('approved_at', $m->year)
-                                ->whereMonth('approved_at', $m->month)
-                                ->count(),
+                'label'    => $m->format('M'),
+                'assets'   => $rawMonthlyAssets[$ym]  ?? 0,
+                'verified' => $rawMonthlyVerified[$ym] ?? 0,
             ];
         }
 

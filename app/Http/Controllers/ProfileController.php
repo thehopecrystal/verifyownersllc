@@ -52,7 +52,7 @@ class ProfileController extends Controller
             'password' => ['required', 'min:8', 'confirmed'],
         ]);
 
-        $user->update(['password' => $request->password]);
+        $user->update(['password' => Hash::make($request->password)]);
 
         AuditLog::record('password_change', 'User changed password');
 

@@ -9,6 +9,7 @@ use App\Models\OwnershipTransferRequest;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class TransferController extends Controller
@@ -43,46 +44,49 @@ class TransferController extends Controller
     {
         abort_unless(in_array($transfer->status, ['new_owner_confirmed', 'in_review']), 422);
 
-        // Determine new owner: find or create user
-        $newOwner = User::where('email', $transfer->new_owner_email)->first();
+        DB::transaction(function () use ($transfer) {
+            // Determine new owner: find or create user
+            $newOwner = User::where('email', $transfer->new_owner_email)->first();
 
-        if (!$newOwner) {
-            // Create a basic account for new owner
-            $newOwner = User::create([
-                'name' => $transfer->new_owner_name,
-                'email' => $transfer->new_owner_email,
-                'phone' => $transfer->new_owner_phone,
-                'password' => \Illuminate\Support\Str::random(16),
+            if (!$newOwner) {
+                $newOwner = User::create([
+                    'name'     => $transfer->new_owner_name,
+                    'email'    => $transfer->new_owner_email,
+                    'phone'    => $transfer->new_owner_phone,
+                    'password' => \Illuminate\Support\Facades\Hash::make(\Illuminate\Support\Str::random(16)),
+                ]);
+            }
+
+            $asset       = $transfer->asset;
+            $oldOwnerId  = $asset->user_id;
+
+            // Prevent transferring to the current owner (data integrity guard)
+            if ($newOwner->id === $oldOwnerId) {
+                throw new \RuntimeException('Cannot transfer asset to the current owner.');
+            }
+
+            $asset->update(['user_id' => $newOwner->id]);
+
+            $transfer->update([
+                'status'       => 'completed',
+                'new_owner_id' => $newOwner->id,
+                'reviewed_by'  => auth()->id(),
+                'reviewed_at'  => now(),
+                'completed_at' => now(),
             ]);
-        }
 
-        $asset = $transfer->asset;
-        $oldOwnerId = $asset->user_id;
+            OwnershipHistory::create([
+                'asset_id'            => $asset->id,
+                'from_user_id'        => $oldOwnerId,
+                'to_user_id'          => $newOwner->id,
+                'transfer_request_id' => $transfer->id,
+                'transfer_type'       => $transfer->transfer_type,
+                'transfer_date'       => $transfer->transfer_date ?? now()->toDateString(),
+                'transfer_amount'     => $transfer->transfer_amount,
+            ]);
 
-        // Transfer ownership
-        $asset->update(['user_id' => $newOwner->id]);
-
-        // Update transfer
-        $transfer->update([
-            'status' => 'completed',
-            'new_owner_id' => $newOwner->id,
-            'reviewed_by' => auth()->id(),
-            'reviewed_at' => now(),
-            'completed_at' => now(),
-        ]);
-
-        // Record in history
-        OwnershipHistory::create([
-            'asset_id' => $asset->id,
-            'from_user_id' => $oldOwnerId,
-            'to_user_id' => $newOwner->id,
-            'transfer_request_id' => $transfer->id,
-            'transfer_type' => $transfer->transfer_type,
-            'transfer_date' => $transfer->transfer_date ?? now()->toDateString(),
-            'transfer_amount' => $transfer->transfer_amount,
-        ]);
-
-        AuditLog::record('transfer_approved', "Transfer {$transfer->reference} approved and completed", $transfer);
+            AuditLog::record('transfer_approved', "Transfer {$transfer->reference} approved and completed", $transfer);
+        });
 
         return back()->with('success', 'Ownership transfer approved and completed.');
     }

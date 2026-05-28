@@ -56,10 +56,26 @@ class DocumentController extends Controller
 
     public function download(Document $document): Response|\Symfony\Component\HttpFoundation\StreamedResponse
     {
-        abort_unless(
-            $document->user_id === auth()->id() || auth()->user()->isAdmin(),
-            403
-        );
+        $user = auth()->user();
+
+        if ($user->isAdmin()) {
+            // admins can download any document
+        } elseif ($document->user_id === $user->id) {
+            // uploader can always download their own document
+        } else {
+            // for non-uploaders, verify they own the documentable resource
+            $documentable = $document->documentable;
+            $ownsResource = match (true) {
+                $documentable instanceof \App\Models\Asset
+                    => $documentable->user_id === $user->id,
+                $documentable instanceof \App\Models\OwnershipTransferRequest
+                    => $documentable->current_owner_id === $user->id || $documentable->new_owner_id === $user->id,
+                default => false,
+            };
+            abort_unless($ownsResource, 403);
+        }
+
+        abort_unless(Storage::disk($document->disk)->exists($document->file_path), 404);
 
         return Storage::disk($document->disk)->download($document->file_path, $document->original_name);
     }

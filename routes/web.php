@@ -30,18 +30,23 @@ Route::get('/legal/privacy', [PublicController::class, 'privacy'])->name('legal.
 Route::get('/legal/terms',   [PublicController::class, 'terms'])->name('legal.terms');
 Route::get('/legal/refund',  [PublicController::class, 'refund'])->name('legal.refund');
 
-// Certificate verify
-Route::get('/verify/{number}',          [CertificateController::class, 'verify'])->name('certificates.verify');
-Route::get('/transfer/confirm/{token}', [OwnershipTransferController::class, 'confirm'])->name('transfers.confirm');
+// Certificate verify (rate-limited to prevent enumeration)
+Route::get('/verify/{number}', [CertificateController::class, 'verify'])
+    ->middleware('throttle:30,1')->name('certificates.verify');
+
+// Transfer confirmation — GET shows review page, POST submits confirmation
+Route::get('/transfer/confirm/{token}',  [OwnershipTransferController::class, 'showConfirm'])->name('transfers.confirm');
+Route::post('/transfer/confirm/{token}', [OwnershipTransferController::class, 'confirm'])->name('transfers.confirm.post')
+    ->middleware('throttle:5,1');
 
 // Auth routes (guests only)
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'showForm'])->name('login');
-    Route::post('/login', [LoginController::class, 'login']);
+    Route::post('/login', [LoginController::class, 'login'])->middleware('throttle:10,1');
     Route::get('/register', [RegisterController::class, 'showForm'])->name('register');
-    Route::post('/register', [RegisterController::class, 'register']);
+    Route::post('/register', [RegisterController::class, 'register'])->middleware('throttle:5,1');
     Route::get('/forgot-password', [PasswordResetController::class, 'showForgotForm'])->name('password.request');
-    Route::post('/forgot-password', [PasswordResetController::class, 'sendResetLink'])->name('password.email');
+    Route::post('/forgot-password', [PasswordResetController::class, 'sendResetLink'])->name('password.email')->middleware('throttle:5,1');
     Route::get('/reset-password/{token}', [PasswordResetController::class, 'showResetForm'])->name('password.reset');
     Route::post('/reset-password', [PasswordResetController::class, 'reset'])->name('password.update');
 });

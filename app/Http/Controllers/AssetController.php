@@ -7,7 +7,9 @@ use App\Models\AuditLog;
 use App\Models\Building;
 use App\Models\Electronics;
 use App\Models\LandProperty;
+use App\Models\OwnershipHistory;
 use App\Models\Vehicle;
+use App\Models\VerificationRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -81,6 +83,7 @@ class AssetController extends Controller
             'title_reference' => $request->title_reference,
         ]);
 
+        $this->recordInitialOwnership($asset);
         AuditLog::record('asset_created', "Land asset registered: {$asset->asset_number}", $asset);
 
         return redirect()->route('assets.show', $asset)->with('success', 'Land property registered successfully.');
@@ -124,6 +127,7 @@ class AssetController extends Controller
             'fuel_type' => $request->fuel_type,
         ]);
 
+        $this->recordInitialOwnership($asset);
         AuditLog::record('asset_created', "Vehicle registered: {$asset->asset_number}", $asset);
 
         return redirect()->route('assets.show', $asset)->with('success', 'Vehicle registered successfully.');
@@ -163,6 +167,7 @@ class AssetController extends Controller
             'purchase_price' => $request->purchase_price,
         ]);
 
+        $this->recordInitialOwnership($asset);
         AuditLog::record('asset_created', "Electronics registered: {$asset->asset_number}", $asset);
 
         return redirect()->route('assets.show', $asset)->with('success', 'Electronics registered successfully.');
@@ -192,20 +197,41 @@ class AssetController extends Controller
             return back()->with('error', 'This asset cannot be submitted for verification.');
         }
 
+        // Guard against double-submit (race condition safe)
+        $alreadyPending = VerificationRequest::where('asset_id', $asset->id)
+            ->whereNotIn('status', ['approved', 'rejected'])
+            ->exists();
+
+        if ($alreadyPending) {
+            return back()->with('error', 'A verification request already exists for this asset.');
+        }
+
         $asset->update(['status' => 'pending']);
 
-        \App\Models\VerificationRequest::create([
-            'asset_id' => $asset->id,
-            'requested_by' => auth()->id(),
-            'reference' => 'VER-' . strtoupper(substr(uniqid(), -8)),
-            'status' => 'pending',
+        VerificationRequest::create([
+            'asset_id'      => $asset->id,
+            'requested_by'  => auth()->id(),
+            'reference'     => 'VER-' . strtoupper(\Illuminate\Support\Str::random(8)),
+            'status'        => 'pending',
             'current_stage' => 'document_submission',
-            'stage_order' => 1,
-            'submitted_at' => now(),
+            'stage_order'   => 1,
+            'submitted_at'  => now(),
         ]);
 
         AuditLog::record('verification_requested', "Verification submitted for asset: {$asset->asset_number}", $asset);
 
         return redirect()->route('assets.show', $asset)->with('success', 'Asset submitted for verification.');
+    }
+
+    /** Record the initial ownership when an asset is first created */
+    private function recordInitialOwnership(Asset $asset): void
+    {
+        OwnershipHistory::create([
+            'asset_id'     => $asset->id,
+            'from_user_id' => null,
+            'to_user_id'   => $asset->user_id,
+            'transfer_type'=> 'initial',
+            'transfer_date'=> now()->toDateString(),
+        ]);
     }
 }
