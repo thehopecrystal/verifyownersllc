@@ -1,0 +1,105 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
+use App\Models\OwnershipHistory;
+use App\Models\OwnershipTransferRequest;
+use App\Models\User;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+class TransferController extends Controller
+{
+    public function index(Request $request): View
+    {
+        $query = OwnershipTransferRequest::with(['asset', 'currentOwner', 'newOwner']);
+
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
+        }
+        if ($request->filled('search')) {
+            $query->where(function ($q) use ($request) {
+                $q->where('reference', 'like', "%{$request->search}%")
+                  ->orWhere('new_owner_email', 'like', "%{$request->search}%")
+                  ->orWhere('new_owner_name', 'like', "%{$request->search}%");
+            });
+        }
+
+        $transfers = $query->latest()->paginate(15)->withQueryString();
+
+        return view('admin.transfers.index', compact('transfers'));
+    }
+
+    public function show(OwnershipTransferRequest $transfer): View
+    {
+        $transfer->load(['asset.owner', 'currentOwner', 'newOwner', 'reviewer']);
+        return view('admin.transfers.show', compact('transfer'));
+    }
+
+    public function approve(OwnershipTransferRequest $transfer): RedirectResponse
+    {
+        abort_unless(in_array($transfer->status, ['new_owner_confirmed', 'in_review']), 422);
+
+        // Determine new owner: find or create user
+        $newOwner = User::where('email', $transfer->new_owner_email)->first();
+
+        if (!$newOwner) {
+            // Create a basic account for new owner
+            $newOwner = User::create([
+                'name' => $transfer->new_owner_name,
+                'email' => $transfer->new_owner_email,
+                'phone' => $transfer->new_owner_phone,
+                'password' => \Illuminate\Support\Str::random(16),
+            ]);
+        }
+
+        $asset = $transfer->asset;
+        $oldOwnerId = $asset->user_id;
+
+        // Transfer ownership
+        $asset->update(['user_id' => $newOwner->id]);
+
+        // Update transfer
+        $transfer->update([
+            'status' => 'completed',
+            'new_owner_id' => $newOwner->id,
+            'reviewed_by' => auth()->id(),
+            'reviewed_at' => now(),
+            'completed_at' => now(),
+        ]);
+
+        // Record in history
+        OwnershipHistory::create([
+            'asset_id' => $asset->id,
+            'from_user_id' => $oldOwnerId,
+            'to_user_id' => $newOwner->id,
+            'transfer_request_id' => $transfer->id,
+            'transfer_type' => $transfer->transfer_type,
+            'transfer_date' => $transfer->transfer_date ?? now()->toDateString(),
+            'transfer_amount' => $transfer->transfer_amount,
+        ]);
+
+        AuditLog::record('transfer_approved', "Transfer {$transfer->reference} approved and completed", $transfer);
+
+        return back()->with('success', 'Ownership transfer approved and completed.');
+    }
+
+    public function reject(Request $request, OwnershipTransferRequest $transfer): RedirectResponse
+    {
+        $request->validate(['rejection_reason' => ['required', 'string', 'min:10']]);
+
+        $transfer->update([
+            'status' => 'rejected',
+            'rejection_reason' => $request->rejection_reason,
+            'reviewed_by' => auth()->id(),
+            'reviewed_at' => now(),
+        ]);
+
+        AuditLog::record('transfer_rejected', "Transfer {$transfer->reference} rejected", $transfer);
+
+        return back()->with('success', 'Transfer request rejected.');
+    }
+}

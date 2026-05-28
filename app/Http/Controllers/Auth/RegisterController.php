@@ -1,0 +1,69 @@
+<?php
+
+namespace App\Http\Controllers\Auth;
+
+use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
+use App\Models\Referral;
+use App\Models\User;
+use Illuminate\Auth\Events\Registered;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\View\View;
+
+class RegisterController extends Controller
+{
+    public function showForm(Request $request): View
+    {
+        $referralCode = $request->query('ref');
+        $referrer = $referralCode
+            ? User::where('referral_code', $referralCode)->first()
+            : null;
+
+        return view('auth.register', compact('referralCode', 'referrer'));
+    }
+
+    public function register(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'name'          => ['required', 'string', 'max:255'],
+            'email'         => ['required', 'string', 'email', 'max:255', 'unique:users'],
+            'phone'         => ['required', 'string', 'max:20'],
+            'password'      => ['required', 'string', 'min:8', 'confirmed'],
+            'terms'         => ['required', 'accepted'],
+            'referral_code' => ['nullable', 'string', 'exists:users,referral_code'],
+        ]);
+
+        // Resolve referrer
+        $referrer = null;
+        if ($request->filled('referral_code')) {
+            $referrer = User::where('referral_code', $request->referral_code)->first();
+        }
+
+        $user = User::create([
+            'name'        => $request->name,
+            'email'       => $request->email,
+            'phone'       => $request->phone,
+            'password'    => $request->password,
+            'referred_by' => $referrer?->id,
+        ]);
+
+        // Record referral
+        if ($referrer) {
+            Referral::create([
+                'referrer_id' => $referrer->id,
+                'referred_id' => $user->id,
+                'code'        => $request->referral_code,
+                'status'      => 'pending',
+            ]);
+            $referrer->increment('referral_count');
+        }
+
+        event(new Registered($user));
+        Auth::login($user);
+        AuditLog::record('register', 'New user registered' . ($referrer ? " via referral from {$referrer->name}" : ''));
+
+        return redirect()->route('verification.notice');
+    }
+}

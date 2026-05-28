@@ -1,0 +1,136 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Asset;
+use App\Models\AuditLog;
+use App\Models\OwnershipHistory;
+use App\Models\OwnershipTransferRequest;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Illuminate\View\View;
+
+class OwnershipTransferController extends Controller
+{
+    public function index(): View
+    {
+        $transfers = OwnershipTransferRequest::where('current_owner_id', auth()->id())
+            ->with('asset')
+            ->latest()
+            ->paginate(10);
+
+        return view('transfers.index', compact('transfers'));
+    }
+
+    public function create(Asset $asset): View
+    {
+        abort_unless($asset->user_id === auth()->id(), 403);
+
+        if ($asset->status !== 'approved') {
+            abort(403, 'Only approved assets can be transferred.');
+        }
+
+        $pendingTransfer = OwnershipTransferRequest::where('asset_id', $asset->id)
+            ->whereNotIn('status', ['completed', 'rejected', 'cancelled'])
+            ->exists();
+
+        if ($pendingTransfer) {
+            return redirect()->route('assets.show', $asset)
+                ->with('error', 'This asset already has a pending transfer request.');
+        }
+
+        return view('transfers.create', compact('asset'));
+    }
+
+    public function store(Request $request, Asset $asset): RedirectResponse
+    {
+        abort_unless($asset->user_id === auth()->id(), 403);
+
+        $request->validate([
+            'new_owner_name' => ['required', 'string', 'max:255'],
+            'new_owner_email' => ['required', 'email', 'max:255'],
+            'new_owner_phone' => ['required', 'string', 'max:20'],
+            'new_owner_address' => ['nullable', 'string', 'max:500'],
+            'new_owner_id_type' => ['nullable', 'string'],
+            'new_owner_id_number' => ['nullable', 'string'],
+            'transfer_type' => ['required', 'in:sale,gift,inheritance,court_order,divorce_settlement,other'],
+            'transfer_amount' => ['nullable', 'numeric', 'min:0'],
+            'transfer_date' => ['nullable', 'date'],
+            'transfer_reason' => ['nullable', 'string', 'max:1000'],
+            'notes' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        // Check if new owner is a registered user
+        $newOwnerUser = \App\Models\User::where('email', $request->new_owner_email)->first();
+
+        $transfer = OwnershipTransferRequest::create([
+            'asset_id' => $asset->id,
+            'current_owner_id' => auth()->id(),
+            'reference' => 'TRF-' . strtoupper(Str::random(10)),
+            'new_owner_id' => $newOwnerUser?->id,
+            'new_owner_name' => $request->new_owner_name,
+            'new_owner_email' => $request->new_owner_email,
+            'new_owner_phone' => $request->new_owner_phone,
+            'new_owner_address' => $request->new_owner_address,
+            'new_owner_id_type' => $request->new_owner_id_type,
+            'new_owner_id_number' => $request->new_owner_id_number,
+            'transfer_type' => $request->transfer_type,
+            'transfer_amount' => $request->transfer_amount,
+            'transfer_date' => $request->transfer_date ?? now()->toDateString(),
+            'transfer_reason' => $request->transfer_reason,
+            'notes' => $request->notes,
+            'status' => 'pending_confirmation',
+            'confirmation_token' => Str::random(64),
+        ]);
+
+        AuditLog::record('transfer_initiated', "Ownership transfer initiated for asset: {$asset->asset_number}", $transfer);
+
+        return redirect()->route('transfers.show', $transfer)
+            ->with('success', 'Transfer request submitted. Waiting for new owner confirmation.');
+    }
+
+    public function show(OwnershipTransferRequest $transfer): View
+    {
+        abort_unless(
+            $transfer->current_owner_id === auth()->id() ||
+            $transfer->new_owner_id === auth()->id() ||
+            auth()->user()->isAdmin(),
+            403
+        );
+
+        $transfer->load(['asset', 'currentOwner', 'newOwner', 'reviewer']);
+
+        return view('transfers.show', compact('transfer'));
+    }
+
+    public function confirm(Request $request, string $token): RedirectResponse
+    {
+        $transfer = OwnershipTransferRequest::where('confirmation_token', $token)
+            ->where('status', 'pending_confirmation')
+            ->firstOrFail();
+
+        $transfer->update([
+            'status' => 'new_owner_confirmed',
+            'new_owner_confirmed_at' => now(),
+        ]);
+
+        AuditLog::record('transfer_confirmed', "New owner confirmed transfer: {$transfer->reference}", $transfer);
+
+        return redirect()->route('transfers.show', $transfer)
+            ->with('success', 'Transfer confirmed! The request is now under admin review.');
+    }
+
+    public function cancel(OwnershipTransferRequest $transfer): RedirectResponse
+    {
+        abort_unless($transfer->current_owner_id === auth()->id(), 403);
+        abort_unless(in_array($transfer->status, ['draft', 'pending_confirmation']), 403);
+
+        $transfer->update(['status' => 'cancelled']);
+
+        AuditLog::record('transfer_cancelled', "Transfer cancelled: {$transfer->reference}", $transfer);
+
+        return redirect()->route('transfers.index')
+            ->with('success', 'Transfer request cancelled.');
+    }
+}
