@@ -1,7 +1,13 @@
 <?php
 
 use App\Http\Controllers\Admin;
+use App\Http\Controllers\AgentController;
 use App\Http\Controllers\AssetController;
+use App\Http\Controllers\AssetSearchController;
+use App\Http\Controllers\Auth\TwoFactorController;
+use App\Http\Controllers\CorporateController;
+use App\Http\Controllers\EscrowController;
+use App\Http\Controllers\PaystackController;
 use App\Http\Controllers\PublicController;
 use App\Http\Controllers\Auth\EmailVerificationController;
 use App\Http\Controllers\Auth\LoginController;
@@ -10,11 +16,26 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\CertificateController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DocumentController;
+use App\Http\Controllers\InspectionController;
+use App\Http\Controllers\KycController;
+use App\Http\Controllers\InvoiceController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OwnershipTransferController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReferralController;
+use App\Http\Controllers\StolenReportController;
 use App\Http\Controllers\VerificationController;
+use App\Http\Controllers\WalletController;
 use Illuminate\Support\Facades\Route;
+
+// ── Paystack Webhook (no CSRF) ───────────────────────────────────────────────
+Route::post('/paystack/webhook', [PaystackController::class, 'webhook'])
+    ->name('paystack.webhook')
+    ->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\VerifyCsrfToken::class]);
+
+// ── Public Asset Registry Search ─────────────────────────────────────────────
+Route::get('/registry/search', [AssetSearchController::class, 'index'])->name('asset.search');
+Route::get('/registry/results', [AssetSearchController::class, 'search'])->name('asset.search.results');
 
 // ── Public / marketing pages ─────────────────────────────────────────────────
 Route::get('/',              [PublicController::class, 'home'])->name('home');
@@ -39,6 +60,15 @@ Route::get('/transfer/confirm/{token}',  [OwnershipTransferController::class, 's
 Route::post('/transfer/confirm/{token}', [OwnershipTransferController::class, 'confirm'])->name('transfers.confirm.post')
     ->middleware('throttle:5,1');
 
+// Two-factor verification (auth required, but before 2FA check — so NOT inside the 2fa middleware group)
+Route::middleware('auth')->group(function () {
+    Route::get('/two-factor/verify',  [TwoFactorController::class, 'showVerify'])->name('two-factor.verify');
+    Route::post('/two-factor/verify', [TwoFactorController::class, 'verify'])->name('two-factor.verify.post');
+    Route::get('/two-factor/setup',   [TwoFactorController::class, 'setup'])->name('two-factor.setup');
+    Route::post('/two-factor/enable', [TwoFactorController::class, 'enable'])->name('two-factor.enable');
+    Route::post('/two-factor/disable',[TwoFactorController::class, 'disable'])->name('two-factor.disable');
+});
+
 // Auth routes (guests only)
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'showForm'])->name('login');
@@ -48,7 +78,7 @@ Route::middleware('guest')->group(function () {
     Route::get('/forgot-password', [PasswordResetController::class, 'showForgotForm'])->name('password.request');
     Route::post('/forgot-password', [PasswordResetController::class, 'sendResetLink'])->name('password.email')->middleware('throttle:5,1');
     Route::get('/reset-password/{token}', [PasswordResetController::class, 'showResetForm'])->name('password.reset');
-    Route::post('/reset-password', [PasswordResetController::class, 'reset'])->name('password.update');
+    Route::post('/reset-password', [PasswordResetController::class, 'reset'])->name('password.update')->middleware('throttle:5,1');
 });
 
 // Authenticated routes
@@ -74,6 +104,16 @@ Route::middleware('auth')->group(function () {
         Route::get('/profile', [ProfileController::class, 'show'])->name('profile');
         Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
         Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
+
+        // Login devices
+        Route::get('/profile/devices',                         [ProfileController::class, 'devices'])->name('profile.devices');
+        Route::patch('/profile/devices/{device}/trust',        [ProfileController::class, 'trustDevice'])->name('profile.devices.trust');
+        Route::delete('/profile/devices/{device}',             [ProfileController::class, 'removeDevice'])->name('profile.devices.remove');
+
+        // KYC
+        Route::get('/kyc',                   [KycController::class, 'upload'])->name('kyc.index');
+        Route::post('/kyc/upload',           [KycController::class, 'upload'])->name('kyc.upload');
+        Route::get('/kyc/{doc}/download',    [KycController::class, 'download'])->name('kyc.download');
 
         // Assets
         Route::get('/assets', [AssetController::class, 'index'])->name('assets.index');
@@ -106,6 +146,53 @@ Route::middleware('auth')->group(function () {
 
         // Certificates
         Route::get('/certificates/{certificate}', [CertificateController::class, 'show'])->name('certificates.show');
+
+        // Notifications
+        Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+        Route::post('/notifications/{id}/mark-read', [NotificationController::class, 'markRead'])->name('notifications.mark-read');
+        Route::post('/notifications/mark-all-read', [NotificationController::class, 'markAllRead'])->name('notifications.mark-all-read');
+        Route::delete('/notifications/{id}', [NotificationController::class, 'destroy'])->name('notifications.destroy');
+
+        // Inspector — inspections assigned to current user
+        Route::get('/inspections', [InspectionController::class, 'index'])->name('inspections.index');
+        Route::post('/inspections/{schedule}/complete', [InspectionController::class, 'complete'])->name('inspections.complete');
+
+        // ── Wallet ────────────────────────────────────────────────────────────
+        Route::get('/wallet', [WalletController::class, 'index'])->name('wallet.index');
+        Route::post('/wallet/topup', [WalletController::class, 'topup'])->name('wallet.topup');
+        Route::get('/wallet/callback', [WalletController::class, 'callback'])->name('wallet.callback');
+
+        // ── Paystack (initialize + verify) ────────────────────────────────────
+        Route::post('/paystack/initialize', [PaystackController::class, 'initializePayment'])->name('paystack.initialize');
+        Route::get('/paystack/verify/{reference}', [PaystackController::class, 'verifyPayment'])->name('paystack.verify');
+
+        // ── Escrow ────────────────────────────────────────────────────────────
+        Route::get('/escrow/{transfer}', [EscrowController::class, 'show'])->name('escrow.show');
+        Route::post('/escrow/{transfer}/fund', [EscrowController::class, 'fund'])->name('escrow.fund');
+        Route::get('/escrow/{transfer}/callback', [EscrowController::class, 'fundCallback'])->name('escrow.fund.callback');
+        Route::post('/escrow/{transfer}/release', [EscrowController::class, 'release'])->name('escrow.release');
+        Route::post('/escrow/{transfer}/dispute', [EscrowController::class, 'dispute'])->name('escrow.dispute');
+
+        // ── Agent Portal ──────────────────────────────────────────────────────
+        Route::get('/agent', [AgentController::class, 'dashboard'])->name('agent.dashboard');
+        Route::get('/agent/clients', [AgentController::class, 'clients'])->name('agent.clients');
+        Route::post('/agent/clients', [AgentController::class, 'addClient'])->name('agent.clients.add');
+        Route::delete('/agent/clients/{relation}', [AgentController::class, 'removeClient'])->name('agent.clients.remove');
+
+        // ── Corporate Accounts ────────────────────────────────────────────────
+        Route::get('/corporate/create', [CorporateController::class, 'create'])->name('corporate.create');
+        Route::post('/corporate', [CorporateController::class, 'store'])->name('corporate.store');
+        Route::get('/corporate/{account}', [CorporateController::class, 'show'])->name('corporate.show');
+        Route::post('/corporate/{account}/members', [CorporateController::class, 'addMember'])->name('corporate.members.add');
+        Route::delete('/corporate/{account}/members/{member}', [CorporateController::class, 'removeMember'])->name('corporate.members.remove');
+
+        // Invoices
+        Route::get('/invoices', [InvoiceController::class, 'index'])->name('invoices.index');
+        Route::get('/invoices/{invoice}', [InvoiceController::class, 'show'])->name('invoices.show');
+        Route::get('/invoices/{invoice}/print', [InvoiceController::class, 'print'])->name('invoices.print');
+
+        // Stolen report (mark found)
+        Route::post('/assets/{asset}/mark-found', [StolenReportController::class, 'markFound'])->name('assets.mark-found');
     });
 });
 
@@ -140,15 +227,57 @@ Route::middleware(['auth', 'verified', 'admin'])->prefix('admin')->name('admin.'
     Route::put('/roles/{role}', [Admin\RoleController::class, 'update'])->name('roles.update');
     Route::delete('/roles/{role}', [Admin\RoleController::class, 'destroy'])->name('roles.destroy');
 
-    // Settings (super admin only)
+    // KYC admin
+    Route::get('/kyc',                          [KycController::class, 'adminIndex'])->name('kyc.index');
+    Route::get('/kyc/{doc}/review',             [KycController::class, 'adminReview'])->name('kyc.review');
+    Route::post('/kyc/{doc}/approve',           [KycController::class, 'adminApprove'])->name('kyc.approve');
+    Route::post('/kyc/{doc}/reject',            [KycController::class, 'adminReject'])->name('kyc.reject');
+    Route::get('/kyc/{doc}/download',           [KycController::class, 'download'])->name('kyc.admin.download');
+
+    // Exports
+    Route::get('/exports', [Admin\ExportController::class, 'index'])->name('exports.index');
+    Route::get('/exports/users', [Admin\ExportController::class, 'exportUsers'])->name('exports.users');
+    Route::get('/exports/assets', [Admin\ExportController::class, 'exportAssets'])->name('exports.assets');
+    Route::get('/exports/verifications', [Admin\ExportController::class, 'exportVerifications'])->name('exports.verifications');
+
+    // Audit trail
+    Route::get('/audit', [Admin\AuditController::class, 'index'])->name('audit.index');
+
+    // Inspections (admin)
+    Route::get('/inspections', [Admin\InspectionController::class, 'index'])->name('inspections.index');
+    Route::get('/inspections/{schedule}', [Admin\InspectionController::class, 'show'])->name('inspections.show');
+    Route::post('/inspections/{verification}/schedule', [Admin\InspectionController::class, 'schedule'])->name('inspections.schedule');
+
+    // Corporate Accounts (admin)
+    Route::get('/corporate', [Admin\CorporateController::class, 'index'])->name('corporate.index');
+    Route::get('/corporate/{account}', [Admin\CorporateController::class, 'show'])->name('corporate.show');
+
+    // Fraud alerts (admin)
+    Route::get('/fraud', [Admin\FraudController::class, 'index'])->name('fraud.index');
+    Route::get('/fraud/{alert}', [Admin\FraudController::class, 'show'])->name('fraud.show');
+    Route::post('/fraud/{alert}/resolve', [Admin\FraudController::class, 'resolve'])->name('fraud.resolve');
+
+    // Reports
+    Route::get('/reports', [Admin\ExportController::class, 'index'])->name('reports.index');
+
+    // Invoice generation (admin)
+    Route::get('/invoices', [InvoiceController::class, 'index'])->name('invoices.index');
+    Route::get('/invoices/create', [InvoiceController::class, 'create'])->name('invoices.create');
+    Route::post('/invoices', [InvoiceController::class, 'generate'])->name('invoices.generate');
+    Route::get('/invoices/{invoice}', [InvoiceController::class, 'show'])->name('invoices.show');
+
+    // System — super admin only
     Route::middleware('super_admin')->group(function () {
+        Route::get('/notifications/send', [Admin\NotificationBroadcastController::class, 'index'])->name('notifications.index');
+        Route::post('/notifications/send', [Admin\NotificationBroadcastController::class, 'send'])->name('notifications.send');
+
         Route::get('/settings', [Admin\SettingsController::class, 'index'])->name('settings.index');
         Route::post('/settings', [Admin\SettingsController::class, 'update'])->name('settings.update');
         Route::post('/settings/general', [Admin\SettingsController::class, 'updateGeneral'])->name('settings.general');
         Route::post('/settings/payments', [Admin\SettingsController::class, 'updatePayments'])->name('settings.payments');
         Route::post('/settings/social', [Admin\SettingsController::class, 'updateSocialLogin'])->name('settings.social');
         Route::post('/settings/smtp', [Admin\SettingsController::class, 'updateSmtp'])->name('settings.smtp');
-        // Pricing plan management
+
         Route::put('/plans/{plan}', [Admin\PlanController::class, 'update'])->name('plans.update');
         Route::post('/plans/{plan}/toggle', [Admin\PlanController::class, 'toggleActive'])->name('plans.toggle');
     });

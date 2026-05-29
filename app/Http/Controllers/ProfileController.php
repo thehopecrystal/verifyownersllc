@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\AuditLog;
+use App\Models\LoginDevice;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -57,5 +58,25 @@ class ProfileController extends Controller
         AuditLog::record('password_change', 'User changed password');
 
         return back()->with('success', 'Password changed successfully.');
+    }
+
+    public function devices(): View
+    {
+        $devices = auth()->user()->loginDevices()->latest('last_seen_at')->get();
+        return view('profile.devices', compact('devices'));
+    }
+
+    public function trustDevice(LoginDevice $device): RedirectResponse
+    {
+        abort_unless($device->user_id === auth()->id(), 403);
+        $device->update(['is_trusted' => !$device->is_trusted]);
+        return back()->with('success', $device->is_trusted ? 'Device marked as trusted.' : 'Device trust removed.');
+    }
+
+    public function removeDevice(LoginDevice $device): RedirectResponse
+    {
+        abort_unless($device->user_id === auth()->id(), 403);
+        $device->delete();
+        return back()->with('success', 'Device removed.');
     }
 }

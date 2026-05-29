@@ -10,6 +10,7 @@ use App\Models\LandProperty;
 use App\Models\OwnershipHistory;
 use App\Models\Vehicle;
 use App\Models\VerificationRequest;
+use App\Services\FraudDetectionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -57,7 +58,8 @@ class AssetController extends Controller
             'survey_plan_number' => ['nullable', 'string'],
             'size_sqm' => ['nullable', 'numeric', 'min:0'],
             'land_use_type' => ['required', 'in:residential,commercial,agricultural,industrial,mixed,other'],
-            'title_type' => ['nullable', 'string'],
+            'title_type'      => ['nullable', 'in:c_of_o,deed_of_assignment,gazette,governors_consent,customary,leasehold,other'],
+            'title_reference' => ['nullable', 'string', 'max:100'],
         ]);
 
         $asset = Asset::create([
@@ -85,6 +87,7 @@ class AssetController extends Controller
 
         $this->recordInitialOwnership($asset);
         AuditLog::record('asset_created', "Land asset registered: {$asset->asset_number}", $asset);
+        app(FraudDetectionService::class)->analyzeAsset($asset);
 
         return redirect()->route('assets.show', $asset)->with('success', 'Land property registered successfully.');
     }
@@ -129,6 +132,7 @@ class AssetController extends Controller
 
         $this->recordInitialOwnership($asset);
         AuditLog::record('asset_created', "Vehicle registered: {$asset->asset_number}", $asset);
+        app(FraudDetectionService::class)->analyzeAsset($asset);
 
         return redirect()->route('assets.show', $asset)->with('success', 'Vehicle registered successfully.');
     }
@@ -169,6 +173,7 @@ class AssetController extends Controller
 
         $this->recordInitialOwnership($asset);
         AuditLog::record('asset_created', "Electronics registered: {$asset->asset_number}", $asset);
+        app(FraudDetectionService::class)->analyzeAsset($asset);
 
         return redirect()->route('assets.show', $asset)->with('success', 'Electronics registered successfully.');
     }

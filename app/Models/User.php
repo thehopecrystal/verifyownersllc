@@ -11,6 +11,14 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Str;
+use App\Models\KycDocument;
+use App\Models\LoginDevice;
+use App\Models\FraudAlert;
+use App\Models\Invoice;
+use App\Models\MessageThread;
+use App\Models\AgentClient;
+use App\Models\CorporateAccount;
+use App\Models\NotificationPreference;
 
 class User extends Authenticatable implements MustVerifyEmail
 {
@@ -105,5 +113,56 @@ class User extends Authenticatable implements MustVerifyEmail
     public function subscription(): HasOne
     {
         return $this->hasOne(UserSubscription::class)->where('status', 'active')->latest();
+    }
+
+    // ── KYC & Security ───────────────────────────────────────────────────────
+    public function kycDocuments(): HasMany
+    {
+        return $this->hasMany(KycDocument::class);
+    }
+
+    public function loginDevices(): HasMany
+    {
+        return $this->hasMany(LoginDevice::class);
+    }
+
+    public function fraudAlerts(): HasMany
+    {
+        return $this->hasMany(FraudAlert::class);
+    }
+
+    // ── Billing ──────────────────────────────────────────────────────────────
+    public function invoices(): HasMany
+    {
+        return $this->hasMany(Invoice::class);
+    }
+
+    // ── Messaging ────────────────────────────────────────────────────────────
+    public function messageThreads(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            MessageThread::class,
+            'message_thread_participants',
+            'user_id',       // FK on pivot pointing to users
+            'thread_id'      // FK on pivot pointing to message_threads
+        )->withPivot('last_read_at');
+    }
+
+    // ── Agent ────────────────────────────────────────────────────────────────
+    public function agentClients(): HasMany
+    {
+        return $this->hasMany(AgentClient::class, 'agent_id');
+    }
+
+    // ── Corporate ────────────────────────────────────────────────────────────
+    public function corporateAccount(): BelongsTo
+    {
+        return $this->belongsTo(CorporateAccount::class, 'corporate_account_id');
+    }
+
+    // ── Preferences ──────────────────────────────────────────────────────────
+    public function notificationPreferences(): HasMany
+    {
+        return $this->hasMany(NotificationPreference::class);
     }
 }

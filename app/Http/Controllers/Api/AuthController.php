@@ -1,0 +1,78 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
+
+class AuthController extends Controller
+{
+    /**
+     * Authenticate a user and return a Sanctum token.
+     */
+    public function login(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'email'    => ['required', 'email'],
+            'password' => ['required', 'string'],
+        ]);
+
+        if (!Auth::attempt($validated)) {
+            throw ValidationException::withMessages([
+                'email' => ['The provided credentials are incorrect.'],
+            ]);
+        }
+
+        $user  = Auth::user();
+        $token = $user->createToken('api-token')->plainTextToken;
+
+        return response()->json([
+            'token' => $token,
+            'token_type' => 'Bearer',
+            'user' => [
+                'id'         => $user->id,
+                'name'       => $user->name,
+                'email'      => $user->email,
+                'role'       => $user->role,
+                'kyc_status' => $user->kyc_status,
+                'avatar_url' => $user->avatar_url,
+            ],
+        ]);
+    }
+
+    /**
+     * Revoke the current token (logout).
+     */
+    public function logout(Request $request): JsonResponse
+    {
+        $request->user()->currentAccessToken()->delete();
+
+        return response()->json(['message' => 'Logged out successfully.']);
+    }
+
+    /**
+     * Return the authenticated user's profile.
+     */
+    public function me(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        return response()->json([
+            'id'               => $user->id,
+            'name'             => $user->name,
+            'email'            => $user->email,
+            'phone'            => $user->phone,
+            'role'             => $user->role,
+            'kyc_status'       => $user->kyc_status,
+            'wallet_balance'   => $user->wallet_balance,
+            'avatar_url'       => $user->avatar_url,
+            'referral_code'    => $user->referral_code,
+            'email_verified'   => !is_null($user->email_verified_at),
+            'two_factor_enabled' => $user->two_factor_enabled,
+            'created_at'       => $user->created_at->toISOString(),
+        ]);
+    }
+}

@@ -100,7 +100,7 @@ class OwnershipTransferController extends Controller
             'transfer_reason'     => $request->transfer_reason,
             'notes'               => $request->notes,
             'status'              => 'pending_confirmation',
-            'confirmation_token'  => Str::random(64),
+            'confirmation_token'  => hash_hmac('sha256', Str::random(40), config('app.key')),
         ]);
 
         AuditLog::record('transfer_initiated', "Ownership transfer initiated for: {$asset->asset_number}", $transfer);
@@ -128,6 +128,7 @@ class OwnershipTransferController extends Controller
     {
         $transfer = OwnershipTransferRequest::where('confirmation_token', $token)
             ->where('status', 'pending_confirmation')
+            ->where('created_at', '>=', now()->subHours(72))  // tokens expire after 72 hours
             ->with(['asset', 'currentOwner'])
             ->firstOrFail();
 
@@ -139,11 +140,13 @@ class OwnershipTransferController extends Controller
     {
         $transfer = OwnershipTransferRequest::where('confirmation_token', $token)
             ->where('status', 'pending_confirmation')
+            ->where('created_at', '>=', now()->subHours(72))  // tokens expire after 72 hours
             ->firstOrFail();
 
         $transfer->update([
             'status'                 => 'new_owner_confirmed',
             'new_owner_confirmed_at' => now(),
+            'confirmation_token'     => null,                  // consume token so it can't be replayed
         ]);
 
         AuditLog::record('transfer_confirmed', "New owner confirmed transfer: {$transfer->reference}", $transfer);
