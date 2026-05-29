@@ -79,6 +79,22 @@
                             </div>
                         </div>
 
+                        {{-- Certificate search fee --}}
+                        <div class="pt-3 border-t border-gray-100">
+                            <label class="form-label">Certificate Search Fee (₦)
+                                <span class="text-gray-400 font-normal text-xs ml-1">— charged per certificate access request</span>
+                            </label>
+                            <div class="flex items-center gap-3">
+                                <div class="relative w-48">
+                                    <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 font-medium text-sm">₦</span>
+                                    <input type="number" name="certificate_search_fee" min="0" step="50"
+                                           value="{{ \App\Models\Setting::get('certificate_search_fee', 500) }}"
+                                           class="form-input pl-7">
+                                </div>
+                                <p class="text-xs text-gray-400">Set to 0 to make certificate search free for all users.</p>
+                            </div>
+                        </div>
+
                         <div class="pt-2 border-t border-gray-100">
                             <label class="flex items-center gap-3 cursor-pointer">
                                 <div class="relative">

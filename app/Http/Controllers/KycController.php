@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\AuditLog;
+use Illuminate\Support\Facades\DB;
 use App\Models\KycDocument;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -11,6 +12,13 @@ use Illuminate\View\View;
 
 class KycController extends Controller
 {
+    public function index(): View
+    {
+        $user      = auth()->user();
+        $documents = $user->kycDocuments()->latest()->get();
+        return view('kyc.upload', compact('user', 'documents'));
+    }
+
     public function upload(Request $request): RedirectResponse
     {
         $request->validate([
@@ -32,7 +40,7 @@ class KycController extends Controller
         ]);
 
         if ($user->kyc_status === 'unverified' || $user->kyc_status === 'none' || $user->kyc_status === null) {
-            $user->update(['kyc_status' => 'pending']);
+            \DB::table('users')->where('id', $user->id)->update(['kyc_status' => 'pending']);
         }
 
         AuditLog::record('kyc_upload', "KYC document uploaded: {$request->document_type}");
@@ -108,10 +116,10 @@ class KycController extends Controller
             && $user->kycDocuments()->exists();
 
         if ($hasPrimaryId && $allApproved) {
-            $user->update(['kyc_status' => 'verified', 'kyc_verified_at' => now()]);
+            \DB::table('users')->where('id', $user->id)->update(['kyc_status' => 'verified', 'kyc_verified_at' => now()]);
         } elseif ($hasPrimaryId) {
             // Has a valid ID approved but other docs still pending — keep in pending state
-            $user->update(['kyc_status' => 'pending']);
+            \DB::table('users')->where('id', $user->id)->update(['kyc_status' => 'pending']);
         }
 
         AuditLog::record('kyc_approved', "KYC doc #{$doc->id} approved for user {$user->email}");

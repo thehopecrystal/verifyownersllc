@@ -14,6 +14,8 @@ use Illuminate\View\View;
 
 class EscrowController extends Controller
 {
+    use RedirectsToPaystack;
+
     /**
      * Show the escrow detail for a transfer request.
      */
@@ -105,7 +107,7 @@ class EscrowController extends Controller
             return back()->with('error', 'Could not connect to payment gateway. Please try again.');
         }
 
-        return redirect()->away($response->json('data.authorization_url'));
+        return $this->paystackRedirect($response->json('data.authorization_url'), 'transfers.index');
     }
 
     /**

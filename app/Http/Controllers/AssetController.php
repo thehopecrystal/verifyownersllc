@@ -40,13 +40,27 @@ class AssetController extends Controller
         return view('assets.index', compact('assets'));
     }
 
-    public function create(): View
+    public function create(): View|RedirectResponse
     {
+        if (!auth()->user()->isKycVerified()) {
+            return redirect()->route('kyc.index')
+                ->with('error', 'You must complete KYC verification before registering assets. Please upload your identity documents.');
+        }
         return view('assets.create');
+    }
+
+    private function requireKyc(): ?RedirectResponse
+    {
+        if (!auth()->user()->isKycVerified()) {
+            return redirect()->route('kyc.index')
+                ->with('error', 'KYC verification required. Please upload and get your identity documents approved before registering assets.');
+        }
+        return null;
     }
 
     public function storeLand(Request $request): RedirectResponse
     {
+        if ($redirect = $this->requireKyc()) return $redirect;
         $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
@@ -94,6 +108,7 @@ class AssetController extends Controller
 
     public function storeVehicle(Request $request): RedirectResponse
     {
+        if ($redirect = $this->requireKyc()) return $redirect;
         $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'make' => ['required', 'string'],
@@ -139,6 +154,7 @@ class AssetController extends Controller
 
     public function storeElectronics(Request $request): RedirectResponse
     {
+        if ($redirect = $this->requireKyc()) return $redirect;
         $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'device_type' => ['required', 'string'],

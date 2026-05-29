@@ -19,15 +19,20 @@ class SettingsController extends Controller
     public function updateGeneral(Request $request): RedirectResponse
     {
         $request->validate([
-            'app_name'        => ['nullable', 'string', 'max:100'],
-            'app_description' => ['nullable', 'string', 'max:500'],
-            'app_email'       => ['nullable', 'email'],
-            'app_phone'       => ['nullable', 'string'],
-            'app_address'     => ['nullable', 'string'],
+            'app_name'                 => ['nullable', 'string', 'max:100'],
+            'app_description'          => ['nullable', 'string', 'max:500'],
+            'app_email'                => ['nullable', 'email'],
+            'app_phone'                => ['nullable', 'string'],
+            'app_address'              => ['nullable', 'string'],
+            'certificate_search_fee'   => ['nullable', 'numeric', 'min:0', 'max:100000'],
         ]);
 
         foreach (['app_name','app_description','app_email','app_phone','app_address'] as $key) {
             Setting::set($key, $request->input($key, ''), 'general');
+        }
+
+        if ($request->has('certificate_search_fee')) {
+            Setting::set('certificate_search_fee', (string) $request->input('certificate_search_fee', 500), 'general');
         }
         Setting::set('maintenance_mode', $request->boolean('maintenance_mode') ? '1' : '0', 'general');
 

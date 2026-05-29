@@ -70,7 +70,7 @@ class PaystackController extends Controller
         // Credit wallet if this is a wallet top-up (no payable / payable_type = 'wallet')
         if (!$payment->payable_type || $payment->payable_type === 'wallet') {
             $newBalance = bcadd((string) $user->wallet_balance, (string) $payment->amount, 2);
-            $user->update(['wallet_balance' => $newBalance]);
+            // wallet_balance updated via DB::table lock in WalletController - not here
 
             WalletTransaction::create([
                 'user_id'               => $user->id,

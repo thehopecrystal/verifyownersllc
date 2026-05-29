@@ -53,8 +53,8 @@ class NotificationBroadcastController extends Controller
 
         $sender  = auth()->user()->name;
         $notif   = new AdminBroadcastNotification(
-            title:   $request->title,
-            message: $request->message,
+            title:   strip_tags($request->title),
+            message: strip_tags($request->message),
             type:    $request->type,
             url:     $request->url ?: null,
             sentBy:  $sender,

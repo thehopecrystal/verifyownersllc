@@ -14,6 +14,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\CertificateController;
+use App\Http\Controllers\CertificateAccessController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\InspectionController;
@@ -52,11 +53,12 @@ Route::get('/legal/terms',   [PublicController::class, 'terms'])->name('legal.te
 Route::get('/legal/refund',  [PublicController::class, 'refund'])->name('legal.refund');
 
 // Certificate verify (rate-limited to prevent enumeration)
+
 Route::get('/verify/{number}', [CertificateController::class, 'verify'])
     ->middleware('throttle:30,1')->name('certificates.verify');
 
 // Transfer confirmation — GET shows review page, POST submits confirmation
-Route::get('/transfer/confirm/{token}',  [OwnershipTransferController::class, 'showConfirm'])->name('transfers.confirm');
+Route::get('/transfer/confirm/{token}',  [OwnershipTransferController::class, 'showConfirm'])->name('transfers.confirm')->middleware('throttle:10,60');
 Route::post('/transfer/confirm/{token}', [OwnershipTransferController::class, 'confirm'])->name('transfers.confirm.post')
     ->middleware('throttle:5,1');
 
@@ -111,7 +113,7 @@ Route::middleware('auth')->group(function () {
         Route::delete('/profile/devices/{device}',             [ProfileController::class, 'removeDevice'])->name('profile.devices.remove');
 
         // KYC
-        Route::get('/kyc',                   [KycController::class, 'upload'])->name('kyc.index');
+        Route::get('/kyc',                   [KycController::class, 'index'])->name('kyc.index');
         Route::post('/kyc/upload',           [KycController::class, 'upload'])->name('kyc.upload');
         Route::get('/kyc/{doc}/download',    [KycController::class, 'download'])->name('kyc.download');
 
@@ -125,7 +127,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/assets/{asset}/submit-verification', [AssetController::class, 'submitForVerification'])->name('assets.submit');
 
         // Stolen / Found reporting
-        Route::post('/assets/{asset}/report-stolen', [\App\Http\Controllers\StolenReportController::class, 'store'])->name('assets.report-stolen');
+        Route::post('/assets/{asset}/report-stolen', [\App\Http\Controllers\StolenReportController::class, 'store'])->name('assets.report-stolen')->middleware('throttle:3,60');
         Route::post('/assets/{asset}/mark-found',    [\App\Http\Controllers\StolenReportController::class, 'markFound'])->name('assets.mark-found');
 
         // Verifications
@@ -135,7 +137,7 @@ Route::middleware('auth')->group(function () {
         // Ownership Transfers
         Route::get('/transfers', [OwnershipTransferController::class, 'index'])->name('transfers.index');
         Route::get('/transfers/create/{asset}', [OwnershipTransferController::class, 'create'])->name('transfers.create');
-        Route::post('/transfers/{asset}', [OwnershipTransferController::class, 'store'])->name('transfers.store');
+        Route::post('/transfers/{asset}', [OwnershipTransferController::class, 'store'])->name('transfers.store')->middleware('two_factor');
         Route::get('/transfers/{transfer}', [OwnershipTransferController::class, 'show'])->name('transfers.show');
         Route::post('/transfers/{transfer}/cancel', [OwnershipTransferController::class, 'cancel'])->name('transfers.cancel');
 
@@ -144,8 +146,14 @@ Route::middleware('auth')->group(function () {
         Route::get('/documents/{document}/download', [DocumentController::class, 'download'])->name('documents.download');
         Route::delete('/documents/{document}', [DocumentController::class, 'destroy'])->name('documents.destroy');
 
-        // Certificates
+        // Certificates — search must be before the {certificate} wildcard
+        Route::get('/certificates/search', [CertificateAccessController::class, 'search'])->name('certificates.access.search')->middleware('throttle:30,1');
         Route::get('/certificates/{certificate}', [CertificateController::class, 'show'])->name('certificates.show');
+
+        // Certificate access (fee-gated)
+        Route::get('/certificates/{certificate}/access/request', [CertificateAccessController::class, 'requestAccess'])->name('certificates.access.request');
+        Route::post('/certificates/{certificate}/access/purchase', [CertificateAccessController::class, 'purchase'])->name('certificates.access.purchase')->middleware('two_factor');
+        Route::get('/certificates/{certificate}/access/view', [CertificateAccessController::class, 'view'])->name('certificates.access.view');
 
         // Notifications
         Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
@@ -159,7 +167,7 @@ Route::middleware('auth')->group(function () {
 
         // ── Wallet ────────────────────────────────────────────────────────────
         Route::get('/wallet', [WalletController::class, 'index'])->name('wallet.index');
-        Route::post('/wallet/topup', [WalletController::class, 'topup'])->name('wallet.topup');
+        Route::post('/wallet/topup', [WalletController::class, 'topup'])->name('wallet.topup')->middleware('two_factor');
         Route::get('/wallet/callback', [WalletController::class, 'callback'])->name('wallet.callback');
 
         // ── Paystack (initialize + verify) ────────────────────────────────────
@@ -168,7 +176,7 @@ Route::middleware('auth')->group(function () {
 
         // ── Escrow ────────────────────────────────────────────────────────────
         Route::get('/escrow/{transfer}', [EscrowController::class, 'show'])->name('escrow.show');
-        Route::post('/escrow/{transfer}/fund', [EscrowController::class, 'fund'])->name('escrow.fund');
+        Route::post('/escrow/{transfer}/fund', [EscrowController::class, 'fund'])->name('escrow.fund')->middleware('two_factor');
         Route::get('/escrow/{transfer}/callback', [EscrowController::class, 'fundCallback'])->name('escrow.fund.callback');
         Route::post('/escrow/{transfer}/release', [EscrowController::class, 'release'])->name('escrow.release');
         Route::post('/escrow/{transfer}/dispute', [EscrowController::class, 'dispute'])->name('escrow.dispute');

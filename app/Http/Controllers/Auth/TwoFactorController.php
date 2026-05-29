@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\View\View;
 use PragmaRX\Google2FA\Google2FA;
@@ -74,7 +75,7 @@ class TwoFactorController extends Controller
             return back()->withErrors(['code' => 'The verification code is incorrect. Please check your authenticator app.']);
         }
 
-        auth()->user()->update([
+        \DB::table('users')->where('id', auth()->id())->update([
             'two_factor_secret'  => $secret,
             'two_factor_enabled' => true,
         ]);
@@ -96,7 +97,7 @@ class TwoFactorController extends Controller
             return back()->withErrors(['password' => 'The password you entered is incorrect.']);
         }
 
-        $user->update([
+        \DB::table('users')->where('id', $user->id)->update([
             'two_factor_enabled' => false,
             'two_factor_secret'  => null,
         ]);

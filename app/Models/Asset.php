@@ -31,6 +31,10 @@ class Asset extends Model
         ];
     }
 
+    
+    // Use asset_number as the public route identifier (Asset ID = Reference ID)
+    public function getRouteKeyName(): string { return 'asset_number'; }
+
     public static function generateAssetNumber(string $type): string
     {
         $prefix = match ($type) {

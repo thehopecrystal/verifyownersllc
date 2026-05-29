@@ -40,7 +40,8 @@ class LoginController extends Controller
             ]);
         }
 
-        $user->update([
+        // Direct column update bypasses fillable — safe, controlled system operation
+        \DB::table('users')->where('id', $user->id)->update([
             'last_login_at' => now(),
             'last_login_ip' => $request->ip(),
         ]);

@@ -24,12 +24,22 @@ class User extends Authenticatable implements MustVerifyEmail
 {
     use HasFactory, Notifiable;
 
+    // Only user-editable profile fields. Sensitive/privileged fields are set explicitly
+    // in controllers/services — never via mass-assignment to prevent privilege escalation.
     protected $fillable = [
         'name', 'email', 'password', 'phone', 'avatar', 'address', 'state', 'country',
-        'role', 'sub_roles', 'kyc_status', 'kyc_verified_at', 'two_factor_enabled',
-        'two_factor_secret', 'is_active', 'wallet_balance', 'google_id', 'facebook_id',
+        'google_id', 'facebook_id',
+    ];
+
+    // These are explicitly managed — never mass-assignable
+    protected $guarded = [
+        'role', 'sub_roles', 'kyc_status', 'kyc_verified_at',
+        'two_factor_enabled', 'two_factor_secret',
+        'is_active', 'wallet_balance',
         'nin', 'bvn', 'last_login_at', 'last_login_ip',
         'referral_code', 'referred_by', 'referral_count',
+        'google2fa_secret', 'fraud_score', 'corporate_account_id',
+        'device_alerts_enabled', 'agent_verified', 'preferred_language',
     ];
 
     protected $hidden = ['password', 'remember_token', 'two_factor_secret', 'nin', 'bvn'];
@@ -61,7 +71,7 @@ class User extends Authenticatable implements MustVerifyEmail
     public static function generateReferralCode(): string
     {
         do {
-            $code = 'VO' . strtoupper(Str::random(6));
+            $code = 'VO' . strtoupper(Str::random(12));
         } while (static::where('referral_code', $code)->exists());
         return $code;
     }

@@ -43,13 +43,14 @@ class RegisterController extends Controller
                 ->first();
         }
 
-        $user = User::create([
-            'name'        => $request->name,
-            'email'       => $request->email,
-            'phone'       => $request->phone,
-            'password'    => $request->password,
-            'referred_by' => $referrer?->id,
+        $user = new User([
+            'name'     => $request->name,
+            'email'    => $request->email,
+            'phone'    => $request->phone,
+            'password' => $request->password,
         ]);
+        $user->referred_by = $referrer?->id;
+        $user->save();
 
         // Record referral
         if ($referrer) {

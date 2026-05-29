@@ -14,6 +14,8 @@ use Illuminate\View\View;
 
 class WalletController extends Controller
 {
+    use RedirectsToPaystack;
+
     public function index(): View
     {
         $user         = auth()->user();
@@ -61,7 +63,7 @@ class WalletController extends Controller
                 ->with('error', 'Could not connect to payment gateway. Please try again.');
         }
 
-        return redirect()->away($response->json('data.authorization_url'));
+        return $this->paystackRedirect($response->json('data.authorization_url'), 'wallet.index');
     }
 
     public function callback(Request $request): RedirectResponse

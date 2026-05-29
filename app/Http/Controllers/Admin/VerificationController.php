@@ -158,17 +158,39 @@ class VerificationController extends Controller
 
     private function generateCertificate(VerificationRequest $verification): void
     {
-        $certNumber = 'VO-' . strtoupper(\Illuminate\Support\Str::random(12));
-        $hash = hash('sha256', $certNumber . $verification->asset_id . now()->timestamp);
+        // Reuse existing non-revoked certificate so the ID never changes on re-approval
+        $existing = Certificate::where('asset_id', $verification->asset_id)
+            ->where('is_revoked', false)
+            ->latest()
+            ->first();
+
+        if ($existing) {
+            // Renew expiry only — certificate_number stays the same
+            $existing->update([
+                'expires_at' => now()->addYears(2),
+                'issued_by'  => auth()->id(),
+                'issued_at'  => now(),
+            ]);
+            return;
+        }
+
+        // First-time issuance: deterministic but non-guessable certificate number.
+        // HMAC with app.key ensures: (a) stable for the same asset, (b) unguessable without the secret key.
+        $asset      = $verification->asset;
+        $prefix     = strtoupper(substr($asset->asset_type, 0, 3));
+        // Derive from asset's permanent identifiers + app secret — not sequential
+        $hmac       = strtoupper(substr(hash_hmac('sha256', $asset->asset_number . ':' . $asset->id, config('app.key')), 0, 12));
+        $certNumber = 'VO-' . $prefix . '-' . $hmac;
+        $hash       = hash('sha256', $certNumber . $asset->asset_number . $asset->id);
 
         Certificate::create([
-            'asset_id' => $verification->asset_id,
-            'user_id' => $verification->requested_by,
+            'asset_id'           => $verification->asset_id,
+            'user_id'            => $verification->requested_by,
             'certificate_number' => $certNumber,
-            'hash' => $hash,
-            'issued_by' => auth()->id(),
-            'issued_at' => now(),
-            'expires_at' => now()->addYears(2),
+            'hash'               => $hash,
+            'issued_by'          => auth()->id(),
+            'issued_at'          => now(),
+            'expires_at'         => now()->addYears(2),
         ]);
     }
 }

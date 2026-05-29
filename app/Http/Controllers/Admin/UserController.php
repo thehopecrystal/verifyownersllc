@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use Illuminate\Support\Facades\DB;
 use App\Models\AuditLog;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -47,7 +48,8 @@ class UserController extends Controller
             return back()->with('error', 'You cannot deactivate your own account.');
         }
 
-        $user->update(['is_active' => !$user->is_active]);
+        \DB::table('users')->where('id', $user->id)->update(['is_active' => !$user->is_active]);
+        $user->refresh();
         $status = $user->is_active ? 'activated' : 'suspended';
 
         AuditLog::record('user_status_changed', "User {$user->email} {$status}");
@@ -67,7 +69,7 @@ class UserController extends Controller
             return back()->with('error', 'Only super admins can assign super admin roles.');
         }
 
-        $user->update(['role' => $request->role]);
+        \DB::table('users')->where('id', $user->id)->update(['role' => $request->role]);
 
         AuditLog::record('user_role_changed', "User {$user->email} role changed to {$request->role}");
 
@@ -76,7 +78,7 @@ class UserController extends Controller
 
     public function approveKyc(User $user): RedirectResponse
     {
-        $user->update(['kyc_status' => 'verified', 'kyc_verified_at' => now()]);
+        \DB::table('users')->where('id', $user->id)->update(['kyc_status' => 'verified', 'kyc_verified_at' => now()]);
         AuditLog::record('kyc_approved', "KYC approved for user {$user->email}");
         return back()->with('success', 'KYC verification approved.');
     }
