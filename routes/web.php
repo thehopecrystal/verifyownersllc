@@ -240,7 +240,9 @@ Route::middleware(['auth', 'verified', 'admin'])->prefix('admin')->name('admin.'
     Route::get('/kyc/{doc}/review',             [KycController::class, 'adminReview'])->name('kyc.review');
     Route::post('/kyc/{doc}/approve',           [KycController::class, 'adminApprove'])->name('kyc.approve');
     Route::post('/kyc/{doc}/reject',            [KycController::class, 'adminReject'])->name('kyc.reject');
+    Route::post('/kyc/{doc}/set-status',        [KycController::class, 'adminSetStatus'])->name('kyc.set-status');
     Route::get('/kyc/{doc}/download',           [KycController::class, 'download'])->name('kyc.admin.download');
+    Route::post('/users/{user}/kyc/status',     [KycController::class, 'adminSetUserStatus'])->name('kyc.user.status');
 
     // Exports
     Route::get('/exports', [Admin\ExportController::class, 'index'])->name('exports.index');

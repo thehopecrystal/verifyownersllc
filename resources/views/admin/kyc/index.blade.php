@@ -116,31 +116,49 @@
                             @endif
                         </td>
                         <td>
-                            <div class="flex items-center gap-2">
-                                @if($doc->status === 'pending')
+                            <div class="flex flex-wrap items-center gap-2">
+                                {{-- Approve --}}
+                                @if($doc->status !== 'approved')
                                 <form method="POST" action="{{ route('admin.kyc.approve', $doc) }}">
                                     @csrf
                                     <button type="submit" class="btn-success btn-sm"
                                             onclick="return confirm('Approve this document?')">Approve</button>
                                 </form>
+                                @endif
+
+                                {{-- Set Pending --}}
+                                @if($doc->status !== 'pending')
+                                <form method="POST" action="{{ route('admin.kyc.set-status', $doc) }}">
+                                    @csrf
+                                    <input type="hidden" name="status" value="pending">
+                                    <button type="submit" class="btn-secondary btn-sm"
+                                            onclick="return confirm('Reset to pending?')">Pending</button>
+                                </form>
+                                @endif
+
+                                {{-- Reject toggle --}}
+                                @if($doc->status !== 'rejected')
                                 <button type="button" class="btn-danger btn-sm"
                                         onclick="document.getElementById('reject-{{ $doc->id }}').classList.toggle('hidden')">
                                     Reject
                                 </button>
                                 @endif
-                                <a href="{{ route('admin.kyc.download', $doc) }}" class="text-xs text-blue-600 hover:underline">View</a>
+
+                                <a href="{{ route('admin.kyc.review', $doc) }}" class="btn-secondary btn-sm">Review</a>
+                                <a href="{{ route('admin.kyc.admin.download', $doc) }}" class="text-xs text-blue-600 hover:underline">View File</a>
                             </div>
 
-                            @if($doc->status === 'pending')
+                            {{-- Inline reject form --}}
                             <div id="reject-{{ $doc->id }}" class="hidden mt-2">
                                 <form method="POST" action="{{ route('admin.kyc.reject', $doc) }}" class="space-y-2">
                                     @csrf
                                     <textarea name="reason" rows="2" required class="form-input text-xs w-full"
-                                              placeholder="Rejection reason..."></textarea>
-                                    <button type="submit" class="btn-danger btn-sm w-full text-center justify-center">Confirm Rejection</button>
+                                              placeholder="Rejection reason (required)..."></textarea>
+                                    <button type="submit" class="btn-danger btn-sm w-full text-center justify-center">
+                                        Confirm Rejection
+                                    </button>
                                 </form>
                             </div>
-                            @endif
                         </td>
                     </tr>
                     @endforeach
