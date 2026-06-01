@@ -1,59 +1,366 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+﻿# VerifyOwners
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+**Africa's Trusted Asset & Ownership Verification Network**
 
-## About Laravel
+> Designed and built by **The Hope Crystal**
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+VerifyOwners is a full-stack multi-asset registration, verification, and ownership transfer platform built for Nigeria and the broader African market. It enables individuals, businesses, and government agencies to register, verify, and transfer ownership of land, vehicles, electronics, buildings, and other valuable assets — with tamper-proof digital certificates, fraud detection, and a complete audit trail.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+---
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Table of Contents
 
-## Learning Laravel
+- [Features](#features)
+- [Tech Stack](#tech-stack)
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [Configuration](#configuration)
+- [Default Credentials](#default-credentials)
+- [Architecture](#architecture)
+- [API](#api)
+- [Security](#security)
+- [Roadmap](#roadmap)
+- [License](#license)
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+---
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## Features
 
-## Laravel Sponsors
+### User Features
+- **Multi-asset registration** — Land, buildings, vehicles (plate/VIN/engine), electronics (IMEI/serial), commercial equipment, agricultural and corporate assets
+- **KYC verification** — Upload NIN, BVN, passport, driver's licence, voter's card; tracked per document with admin review
+- **Verification workflow** — 5-stage pipeline: Document Submission → Document Review → Field Inspection → Government Verification → Final Approval
+- **Ownership transfer** — Secure multi-step flow with new owner email confirmation (HMAC token, 72h expiry) and admin approval
+- **Digital certificates** — QR-coded, HMAC-signed certificates; public verification at `/verify/{number}`
+- **Certificate search** — Search other users' verified assets and purchase certificate access for a configurable fee
+- **Stolen asset reporting** — Report assets stolen or recovered; platform-wide visibility with rate limiting (3 reports/hr)
+- **Wallet** — Top-up via Paystack; used for services and certificate access fees
+- **Escrow payments** — Buyer-funded escrow for asset sales; atomic wallet credit on admin-released transfer
+- **Referral system** — Unique 14-char HMAC-derived codes; self-referral blocked; dashboard to track conversions
+- **Two-factor authentication** — Google Authenticator TOTP via pragmarx/google2fa; 15-minute setup window; session migration after enable
+- **In-app notifications** — Real-time notification centre with unread badge counter
+- **Dark / light mode** — System preference detected on first visit; saved to localStorage; zero flash on page load
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+### Admin Features
+- **Verification dashboard** — Filter by asset category, verification stage, status, assignee, and date range
+- **One-click approve/reject** — Auto-generates stable, non-predictable HMAC certificate number on approval
+- **Transfer approvals** — Review, approve, or reject with escrow release on completion
+- **KYC management** — Approve, reject, or reset individual documents; override user's overall KYC status
+- **User management** — Activate/suspend accounts, update roles, approve KYC
+- **Fraud alerts** — Duplicate document detection creates severity-ranked alerts
+- **Inspection scheduling** — Assign inspectors, schedule field visits, collect reports
+- **Bulk CSV export** — Users, assets, verifications with date and filter ranges
+- **Audit trail** — Every admin action logged with IP address, user agent, and model state
 
-### Premium Partners
+### Super Admin Features
+- **Platform settings** — App name, logo, favicon, support contacts, maintenance mode
+- **Payment gateways** — Paystack / Flutterwave / Stripe — toggle on/off + enter API keys from settings UI
+- **Social login** — Google / Facebook OAuth — toggle on/off + enter client credentials from settings UI
+- **SMTP settings** — Configure outbound email from the admin panel without touching server files
+- **Pricing plans** — Edit names, prices, asset limits, transfer limits, feature lists
+- **Notification broadcast** — Send to all active users, users by role, or a specific user by email
+- **Certificate search fee** — Set the fee charged when a user looks up another user's certificate
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+---
 
-## Contributing
+## Tech Stack
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+| Layer | Technology |
+|-------|-----------|
+| Backend | Laravel 12 (PHP 8.2) |
+| Database | MySQL 8+ |
+| Frontend | Blade + Tailwind CSS v4 |
+| Charts | Chart.js 4 (CDN, no npm) |
+| Build tool | Vite 7 |
+| 2FA | pragmarx/google2fa-laravel |
+| API auth | laravel/sanctum |
+| Payments | Paystack (HMAC webhook + redirect flow) |
+| Queue | Database driver |
+| Cache | Database driver |
+| Storage | Local disk (configurable per-disk to S3) |
 
-## Code of Conduct
+---
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Requirements
 
-## Security Vulnerabilities
+- PHP 8.2 or higher with extensions: `pdo_mysql`, `mbstring`, `openssl`, `tokenizer`, `xml`, `ctype`, `json`
+- MySQL 8.0+ or MariaDB 10.6+
+- Composer 2.x
+- Node.js 18+ and npm 9+
+- XAMPP, Laragon, or native LAMP/LEMP stack
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+---
+
+## Installation
+
+### 1. Clone and install dependencies
+
+```bash
+git clone https://github.com/your-org/verifyowners.git
+cd verifyowners
+composer install
+npm install && npm run build
+```
+
+### 2. Configure environment
+
+```bash
+cp .env.example .env
+php artisan key:generate
+```
+
+Open `.env` and set at minimum:
+
+```env
+APP_NAME="VerifyOwners"
+APP_URL=http://localhost/verifyowners/public
+
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=verifyowners
+DB_USERNAME=root
+DB_PASSWORD=
+```
+
+### 3. Create the database
+
+```sql
+CREATE DATABASE verifyowners CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+```
+
+### 4. Run migrations and seed
+
+```bash
+php artisan migrate
+php artisan db:seed
+php artisan storage:link
+```
+
+### 5. Start the server
+
+```bash
+php artisan serve
+# Then open http://127.0.0.1:8000
+```
+
+Or via XAMPP: `http://localhost/verifyowners/public`
+
+---
+
+## Configuration
+
+### Payment Gateways
+
+API keys are entered from the admin panel — **Super Admin → Settings → Payment Gateways**. No `.env` changes needed.
+
+| Gateway | Region | Notes |
+|---------|--------|-------|
+| Paystack | Nigeria / Africa | Recommended; webhook HMAC-SHA512 verified |
+| Flutterwave | Pan-Africa | Toggle + keys from settings |
+| Stripe | International | Toggle + keys from settings |
+
+### Social Login
+
+Enable and configure from **Super Admin → Settings → Social Login**. The OAuth callback URL to register is:
+
+```
+https://yourdomain.com/auth/{provider}/callback
+```
+
+### Email / SMTP
+
+Configure from **Super Admin → Settings → Email / SMTP**, or via `.env`:
+
+```env
+MAIL_MAILER=smtp
+MAIL_HOST=smtp.gmail.com
+MAIL_PORT=587
+MAIL_USERNAME=your@gmail.com
+MAIL_PASSWORD=your-app-password
+MAIL_ENCRYPTION=tls
+MAIL_FROM_ADDRESS=noreply@verifyowners.com
+MAIL_FROM_NAME="VerifyOwners"
+```
+
+### Queue Worker (production)
+
+```bash
+php artisan queue:work --tries=3 --timeout=60
+```
+
+Use Supervisor to keep the worker alive. Notifications, exports, and async operations are queued.
+
+### Scheduler (production)
+
+```bash
+# Add to crontab (crontab -e)
+* * * * * cd /path/to/verifyowners && php artisan schedule:run >> /dev/null 2>&1
+```
+
+---
+
+## Default Credentials
+
+Three accounts are created by the seeder:
+
+| Role | Email | Password |
+|------|-------|----------|
+| **Super Admin** | `admin@verifyowners.com` | `Admin@123456` |
+| **Verifier (Admin)** | `verifier@verifyowners.com` | `Admin@123456` |
+| **Test User** | `user@verifyowners.com` | `User@123456` |
+
+> **Change all passwords immediately after first login on any non-local environment.**
+
+---
+
+## Architecture
+
+### Project structure
+
+```
+app/
+├── Http/
+│   ├── Controllers/
+│   │   ├── Admin/           # 11 admin-only controllers
+│   │   ├── Api/             # Sanctum API (auth + assets)
+│   │   └── Auth/            # Login, register, 2FA, password reset
+│   └── Middleware/          # Admin, SuperAdmin, TwoFactor, ActiveUser
+├── Models/                  # 35 Eloquent models
+└── Notifications/           # 6 notification classes (database channel)
+
+database/
+├── migrations/              # 29 migrations
+└── seeders/                 # Roles, admin users, subscription plans, settings
+
+resources/views/
+├── layouts/                 # app.blade.php · admin.blade.php · auth.blade.php
+├── admin/                   # Dashboard, verifications, transfers, KYC, users, settings
+├── assets/                  # Registration wizard + detail page
+├── transfers/               # 6-step transfer tracker
+├── certificates/            # Public verify portal + paid access flow
+├── kyc/                     # Document upload page
+└── pages/ · legal/          # Marketing and legal pages
+
+routes/
+├── web.php                  # ~145 named web routes
+└── api.php                  # Sanctum-protected REST API
+```
+
+### Verification pipeline
+
+```
+Draft → Pending (submitted)
+     → Document Review (admin assigned)
+     → Field Inspection (inspector scheduled)
+     → Government Verification
+     → Approved → HMAC Certificate Issued
+     OR Rejected (at any stage, with reason)
+```
+
+### Transfer pipeline
+
+```
+Initiated by current owner
+  → Pending Confirmation (email sent to new owner)
+    → New Owner Confirms (HMAC link, 72h TTL, single-use)
+      → Under Review (admin notified)
+        → Approved → Ownership transferred, history logged
+        OR Rejected → Transfer closed with reason
+```
+
+---
+
+## API
+
+The REST API is secured with Laravel Sanctum bearer tokens.
+
+**Base URL:** `/api`
+
+### Authentication
+
+```http
+POST /api/auth/login
+Content-Type: application/json
+
+{"email": "user@example.com", "password": "secret"}
+```
+
+```json
+{"token": "1|abc...", "user": {"id": 1, "name": "John", ...}}
+```
+
+### Endpoints
+
+| Method | Endpoint | Auth | Description |
+|--------|----------|------|-------------|
+| `POST` | `/api/auth/login` | No | Issue Sanctum token |
+| `POST` | `/api/auth/logout` | Bearer | Revoke token |
+| `GET` | `/api/auth/me` | Bearer | Authenticated user |
+| `GET` | `/api/assets` | Bearer | List own assets |
+| `GET` | `/api/assets/{asset_number}` | Bearer | Asset detail |
+| `GET` | `/api/assets/verify/{number}` | No | Public asset lookup |
+| `GET` | `/api/verify/{cert_number}` | No · 30/min | Certificate verification |
+
+---
+
+## Security
+
+| Concern | Implementation |
+|---------|---------------|
+| **Mass assignment** | Privileged fields (`role`, `kyc_status`, `wallet_balance`, `is_active`) in `$guarded`; never mass-assignable via forms |
+| **Privilege escalation** | Only super admins can assign `super_admin` role; self-role-change blocked |
+| **CSRF** | All state-changing web routes protected; Paystack webhook exempted and HMAC-verified instead |
+| **2FA session fixation** | `session()->migrate(true)` called after 2FA enable and after each verify step |
+| **Wallet race condition** | `lockForUpdate()` + `increment()` inside `DB::transaction()` in all wallet operations |
+| **Certificate numbers** | `HMAC-SHA256(asset_number:id, APP_KEY)` — deterministic for same asset, unguessable without key |
+| **Transfer tokens** | `hash_hmac('sha256', Str::random(40), APP_KEY)` + 72-hour expiry + single-use (nulled on confirm) |
+| **Open redirect** | Paystack `authorization_url` validated against `checkout.paystack.co` regex before redirect |
+| **Paystack webhook** | HMAC-SHA512 signature verified before any DB writes |
+| **Escrow disputes** | Release blocked if `transfer.status === 'disputed'`; re-checked inside lock |
+| **KYC approval** | Requires at least one approved primary ID (NIN / BVN / Passport / Driver's licence / Voter's card) |
+| **XSS in notifications** | `strip_tags()` applied to admin broadcast title and message before storage |
+| **Rate limiting** | Login 10/min · Register 5/min · Password reset 5/min · Stolen reports 3/hr · Transfer confirm 10/hr · Cert search 30/min · API 60/min |
+| **2FA on financial ops** | Wallet top-up, transfer initiation, escrow funding, certificate purchase behind `two_factor` middleware |
+| **Document storage** | Files outside webroot in `storage/app/`; served via authenticated download endpoint |
+| **Duplicate document detection** | SHA-256 hash checked on upload; `FraudAlert` (severity: high) created on match |
+| **Referral self-abuse** | Self-referral blocked (`email != referrer.email`); 14-char HMAC-derived codes |
+
+### Access levels
+
+| Role | What they can do |
+|------|-----------------|
+| `super_admin` | Everything — including platform settings, gateway keys, pricing, SMTP, notification broadcast |
+| `admin` | Verifications, transfers, KYC, users, inspections, exports, audit trail |
+| `user` | Own assets, transfers, KYC upload, wallet, certificate lookup |
+
+Custom roles can be created with any combination of 9 permissions:
+`view_assets` · `manage_assets` · `verify_assets` · `view_users` · `manage_users` · `view_transfers` · `approve_transfers` · `view_reports` · `manage_settings`
+
+---
+
+## Roadmap
+
+- [ ] Server-side PDF certificate generation
+- [ ] WhatsApp / SMS notification integration (Termii / Twilio)
+- [ ] Flutter mobile app using the Sanctum API
+- [ ] Agent / broker portal with commission tracking
+- [ ] Corporate accounts with team member management and shared asset pools
+- [ ] Multi-language support — Yoruba, Hausa, Igbo
+- [ ] Automated scheduled reports (weekly / monthly summaries)
+- [ ] Blockchain anchoring for certificate immutability
+- [ ] Government agency API integration (NIMC, FRSC, CAC)
+
+---
+
+## Author
+
+**The Hope Crystal**
+Creator and lead developer of VerifyOwners.
+
+---
 
 ## License
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Proprietary — All rights reserved.
+© 2026 VerifyOwners · Designed & built by **The Hope Crystal** · Made for Africa 🌍
