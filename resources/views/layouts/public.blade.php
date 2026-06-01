@@ -166,7 +166,11 @@
                     @foreach(['About Us'=>'about','Contact Us'=>'contact'] as $label => $route)
                     <li><a href="{{ route($route) }}" class="hover:text-white transition-colors">{{ $label }}</a></li>
                     @endforeach
-                    <li><a href="{{ route('certificates.verify', 'SEARCH') }}" class="hover:text-white transition-colors">Verify Certificate</a></li>
+                    @auth
+                    <li><a href="{{ route('certificates.access.search') }}" class="hover:text-white transition-colors">Verify Certificate</a></li>
+                    @else
+                    <li><a href="{{ route('login') }}" class="hover:text-white transition-colors">Verify Certificate</a></li>
+                    @endauth
                 </ul>
             </div>
 

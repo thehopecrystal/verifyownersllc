@@ -54,16 +54,31 @@
     </div>
 
     @if($hasAccess)
-    {{-- Already has access --}}
+    {{-- Already has access — show view + download --}}
     <div class="card border-green-200 bg-green-50">
         <div class="card-body text-center py-6">
             <svg class="w-10 h-10 text-green-600 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
             </svg>
             <p class="font-bold text-green-900">You have access to this certificate</p>
-            <a href="{{ route('certificates.access.view', $certificate) }}" class="btn-success mt-4 inline-flex">
-                View Full Certificate
-            </a>
+            @if($access && $access->expires_at)
+            <p class="text-sm text-green-700 mt-1">
+                Access valid until <strong>{{ $access->expires_at->format('d M Y') }}</strong>
+                ({{ $access->expires_at->diffForHumans() }})
+            </p>
+            @endif
+            <div class="flex justify-center gap-3 mt-4">
+                <a href="{{ route('certificates.access.view', $certificate) }}" class="btn-success">
+                    View Full Certificate
+                </a>
+                @if($access === null || ($access->expires_at === null || $access->expires_at > now()))
+                <a href="{{ route('certificates.access.download', $certificate) }}"
+                   class="btn-secondary inline-flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                    Download PDF
+                </a>
+                @endif
+            </div>
         </div>
     </div>
 

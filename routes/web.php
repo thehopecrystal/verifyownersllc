@@ -148,12 +148,14 @@ Route::middleware('auth')->group(function () {
 
         // Certificates — search must be before the {certificate} wildcard
         Route::get('/certificates/search', [CertificateAccessController::class, 'search'])->name('certificates.access.search')->middleware('throttle:30,1');
+        Route::get('/certificates/my-access', [CertificateAccessController::class, 'myAccess'])->name('certificates.my-access');
         Route::get('/certificates/{certificate}', [CertificateController::class, 'show'])->name('certificates.show');
 
         // Certificate access (fee-gated)
         Route::get('/certificates/{certificate}/access/request', [CertificateAccessController::class, 'requestAccess'])->name('certificates.access.request');
         Route::post('/certificates/{certificate}/access/purchase', [CertificateAccessController::class, 'purchase'])->name('certificates.access.purchase')->middleware('two_factor');
         Route::get('/certificates/{certificate}/access/view', [CertificateAccessController::class, 'view'])->name('certificates.access.view');
+        Route::get('/certificates/{certificate}/access/download', [CertificateAccessController::class, 'download'])->name('certificates.access.download');
 
         // Notifications
         Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');

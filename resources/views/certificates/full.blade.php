@@ -109,11 +109,31 @@
         </div>
     </div>
 
-    <div class="flex gap-3">
-        <a href="{{ route('certificates.verify', $certificate->certificate_number) }}" target="_blank" class="btn-secondary btn-sm">
+    <div class="flex flex-wrap gap-3">
+        {{-- Download PDF button — visible to owner always, or to purchaser within 30-day window --}}
+        @if($isOwner || ($access && ($access->expires_at === null || $access->expires_at > now())))
+        <a href="{{ route('certificates.access.download', $certificate) }}"
+           class="btn-primary btn-sm inline-flex items-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+            </svg>
+            Download PDF
+        </a>
+        @endif
+
+        <a href="{{ route('certificates.verify', $certificate->certificate_number) }}" target="_blank"
+           class="btn-secondary btn-sm">
             Public Verify Link
         </a>
+
         <a href="{{ route('certificates.access.search') }}" class="btn-secondary btn-sm">Search Again</a>
+
+        @if(!$isOwner && $access)
+        <span class="inline-flex items-center text-xs text-gray-400 ml-2">
+            <svg class="w-3.5 h-3.5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            Download available until {{ $access->expires_at ? $access->expires_at->format('d M Y') : 'no expiry' }}
+        </span>
+        @endif
     </div>
 </div>
 @endsection

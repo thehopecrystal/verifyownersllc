@@ -74,14 +74,32 @@
                         </div>
                     </div>
                 </div>
-                <div class="flex-shrink-0 ml-4">
+                <div class="flex-shrink-0 ml-4 flex flex-col gap-2 items-end">
                     @if($cert->user_has_access)
                     <a href="{{ route('certificates.access.view', $cert) }}"
                        class="btn-success btn-sm">View Certificate</a>
+                    @php
+                        $dlAccess = $cert->access_record;
+                        $canDownload = $dlAccess === null || ($dlAccess->expires_at === null || $dlAccess->expires_at > now());
+                    @endphp
+                    @if($canDownload)
+                    <a href="{{ route('certificates.access.download', $cert) }}"
+                       class="btn-secondary btn-sm inline-flex items-center gap-1.5">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                        Download PDF
+                    </a>
+                    @if($dlAccess && $dlAccess->expires_at)
+                    <span class="text-xs text-gray-400">Expires {{ $dlAccess->expires_at->format('d M Y') }}</span>
+                    @endif
+                    @endif
                     @else
                     <a href="{{ route('certificates.access.request', $cert) }}"
                        class="btn-primary btn-sm">
-                        View — ₦{{ number_format($cert->search_fee, 0) }}
+                        @if($cert->search_fee > 0)
+                            View &amp; Download — ₦{{ number_format($cert->search_fee, 0) }}
+                        @else
+                            View Certificate
+                        @endif
                     </a>
                     @endif
                 </div>

@@ -48,9 +48,15 @@
             <a href="{{ route('register') }}" class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-8 py-4 rounded-xl text-lg transition-colors">
                 Start Registering Assets →
             </a>
-            <a href="{{ route('certificates.verify', 'DEMO') }}" class="border border-slate-600 hover:border-slate-400 text-slate-300 hover:text-white font-medium px-8 py-4 rounded-xl text-lg transition-colors">
+            @auth
+            <a href="{{ route('certificates.access.search') }}" class="border border-slate-600 hover:border-slate-400 text-slate-300 hover:text-white font-medium px-8 py-4 rounded-xl text-lg transition-colors">
+                Search Certificates
+            </a>
+            @else
+            <a href="{{ route('login') }}?redirect={{ urlencode(route('certificates.access.search')) }}" class="border border-slate-600 hover:border-slate-400 text-slate-300 hover:text-white font-medium px-8 py-4 rounded-xl text-lg transition-colors">
                 Verify a Certificate
             </a>
+            @endauth
         </div>
     </section>
 

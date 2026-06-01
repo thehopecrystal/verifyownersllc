@@ -343,10 +343,17 @@
                class="bg-white text-blue-700 hover:bg-blue-50 font-bold px-8 py-4 rounded-xl text-base transition-all shadow-lg">
                 Create Free Account
             </a>
-            <a href="{{ route('certificates.verify', 'DEMO') }}"
+            @auth
+            <a href="{{ route('certificates.access.search') }}"
+               class="border border-white/40 text-white hover:bg-white/10 font-semibold px-8 py-4 rounded-xl text-base transition-all">
+                Search Certificates
+            </a>
+            @else
+            <a href="{{ route('login') }}"
                class="border border-white/40 text-white hover:bg-white/10 font-semibold px-8 py-4 rounded-xl text-base transition-all">
                 Verify a Certificate
             </a>
+            @endauth
         </div>
     </div>
 </section>
