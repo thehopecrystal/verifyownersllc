@@ -1,16 +1,24 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Admin') — VerifyOwners Admin</title>
+    <script>
+        (function(){
+            var t = localStorage.getItem('vo_theme');
+            if (t === 'dark' || (!t && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                document.documentElement.classList.add('dark');
+            }
+        })();
+    </script>
     @include('partials._favicon')
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="bg-gray-50 font-sans">
+<body class="bg-gray-50 dark:bg-slate-900 font-sans transition-colors duration-200">
 <div class="flex h-screen overflow-hidden">
 
     {{-- Admin Sidebar --}}
@@ -131,14 +139,24 @@
 
     {{-- Main --}}
     <div class="flex-1 flex flex-col min-w-0 overflow-hidden">
-        <header class="bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between">
-            <h1 class="text-lg font-semibold text-gray-900">@yield('page-title', 'Admin Dashboard')</h1>
-            <div class="flex items-center gap-4">
-                <div class="flex items-center gap-2 text-sm text-gray-500">
+        <header class="bg-white dark:bg-slate-800 border-b border-gray-200 dark:border-slate-700 px-6 py-4 flex items-center justify-between transition-colors duration-200">
+            <h1 class="text-lg font-semibold text-gray-900 dark:text-gray-100">@yield('page-title', 'Admin Dashboard')</h1>
+            <div class="flex items-center gap-3">
+                <div class="flex items-center gap-2 text-sm text-gray-500 dark:text-slate-400">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
                     {{ now()->format('D, d M Y') }}
                 </div>
                 @include('partials._notification_bell')
+
+                {{-- Dark mode toggle --}}
+                <button id="theme-toggle" class="theme-toggle" title="Toggle dark mode" aria-label="Toggle dark mode">
+                    <svg id="icon-sun" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707M18.364 18.364l-.707-.707M6.343 6.343l-.707-.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+                    </svg>
+                    <svg id="icon-moon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
+                    </svg>
+                </button>
             </div>
         </header>
 
@@ -155,11 +173,34 @@
         </div>
         @endif
 
-        <main class="flex-1 overflow-y-auto p-6">
+        <main class="flex-1 overflow-y-auto p-6 dark:bg-slate-900 transition-colors duration-200">
             @yield('content')
         </main>
     </div>
 </div>
+
+<script>
+const html     = document.documentElement;
+const btn      = document.getElementById('theme-toggle');
+const iconSun  = document.getElementById('icon-sun');
+const iconMoon = document.getElementById('icon-moon');
+
+function applyTheme(dark) {
+    html.classList.toggle('dark', dark);
+    if (iconSun && iconMoon) {
+        iconSun.classList.toggle('hidden', !dark);
+        iconMoon.classList.toggle('hidden', dark);
+    }
+}
+
+applyTheme(html.classList.contains('dark'));
+
+btn?.addEventListener('click', () => {
+    const isDark = !html.classList.contains('dark');
+    applyTheme(isDark);
+    localStorage.setItem('vo_theme', isDark ? 'dark' : 'light');
+});
+</script>
 @stack('scripts')
 </body>
 </html>

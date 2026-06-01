@@ -1,17 +1,26 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Dashboard') — VerifyOwners</title>
+    {{-- Anti-FOUC: apply dark class before styles load --}}
+    <script>
+        (function(){
+            var t = localStorage.getItem('vo_theme');
+            if (t === 'dark' || (!t && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                document.documentElement.classList.add('dark');
+            }
+        })();
+    </script>
     @include('partials._favicon')
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @stack('styles')
 </head>
-<body class="bg-gray-50 font-sans">
+<body class="bg-gray-50 dark:bg-slate-900 font-sans transition-colors duration-200">
 <div class="flex h-screen overflow-hidden">
 
     {{-- Sidebar --}}
@@ -120,16 +129,16 @@
     {{-- Main content --}}
     <div class="flex-1 flex flex-col min-w-0 overflow-hidden">
         {{-- Top navbar --}}
-        <header class="bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between flex-shrink-0">
+        <header class="bg-white dark:bg-slate-800 border-b border-gray-200 dark:border-slate-700 px-6 py-4 flex items-center justify-between flex-shrink-0 transition-colors duration-200">
             <div class="flex items-center gap-4">
-                <button id="sidebar-toggle" class="lg:hidden text-gray-500 hover:text-gray-700">
+                <button id="sidebar-toggle" class="lg:hidden text-gray-500 hover:text-gray-700 dark:text-slate-400 dark:hover:text-white">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
                 </button>
-                <h1 class="text-lg font-semibold text-gray-900">@yield('page-title', 'Dashboard')</h1>
+                <h1 class="text-lg font-semibold text-gray-900 dark:text-gray-100">@yield('page-title', 'Dashboard')</h1>
             </div>
-            <div class="flex items-center gap-4">
+            <div class="flex items-center gap-3">
                 @if(!auth()->user()->isKycVerified())
-                <a href="{{ route('profile') }}" class="hidden sm:flex items-center gap-2 text-xs text-amber-700 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-full hover:bg-amber-100">
+                <a href="{{ route('profile') }}" class="hidden sm:flex items-center gap-2 text-xs text-amber-700 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-full hover:bg-amber-100 dark:bg-amber-900/30 dark:text-amber-300 dark:border-amber-700">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
                     KYC not verified
                 </a>
@@ -139,7 +148,20 @@
                     Register Asset
                 </a>
                 @include('partials._notification_bell')
-                <img src="{{ auth()->user()->avatar_url }}" class="w-9 h-9 rounded-full object-cover border-2 border-gray-200" alt="">
+
+                {{-- Theme toggle --}}
+                <button id="theme-toggle" class="theme-toggle" title="Toggle dark mode" aria-label="Toggle dark mode">
+                    {{-- Sun icon (shown in dark mode) --}}
+                    <svg id="icon-sun" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707M18.364 18.364l-.707-.707M6.343 6.343l-.707-.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+                    </svg>
+                    {{-- Moon icon (shown in light mode) --}}
+                    <svg id="icon-moon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
+                    </svg>
+                </button>
+
+                <img src="{{ auth()->user()->avatar_url }}" class="w-9 h-9 rounded-full object-cover border-2 border-gray-200 dark:border-slate-600" alt="">
             </div>
         </header>
 
@@ -168,7 +190,7 @@
         @endif
 
         {{-- Page content --}}
-        <main class="flex-1 overflow-y-auto p-6">
+        <main class="flex-1 overflow-y-auto p-6 dark:bg-slate-900 transition-colors duration-200">
             @yield('content')
         </main>
     </div>
@@ -178,9 +200,10 @@
 <div id="sidebar-overlay" class="fixed inset-0 bg-black/50 z-40 hidden lg:hidden"></div>
 
 <script>
+// ── Sidebar mobile ──────────────────────────────────────────────────────────
 const sidebar = document.getElementById('sidebar');
 const overlay = document.getElementById('sidebar-overlay');
-const toggle = document.getElementById('sidebar-toggle');
+const toggle  = document.getElementById('sidebar-toggle');
 
 toggle?.addEventListener('click', () => {
     sidebar.classList.toggle('-translate-x-full');
@@ -189,6 +212,29 @@ toggle?.addEventListener('click', () => {
 overlay?.addEventListener('click', () => {
     sidebar.classList.add('-translate-x-full');
     overlay.classList.add('hidden');
+});
+
+// ── Dark mode toggle ────────────────────────────────────────────────────────
+const html     = document.documentElement;
+const btn      = document.getElementById('theme-toggle');
+const iconSun  = document.getElementById('icon-sun');
+const iconMoon = document.getElementById('icon-moon');
+
+function applyTheme(dark) {
+    html.classList.toggle('dark', dark);
+    if (iconSun && iconMoon) {
+        iconSun.classList.toggle('hidden', !dark);
+        iconMoon.classList.toggle('hidden', dark);
+    }
+}
+
+// Initialise icons based on current state
+applyTheme(html.classList.contains('dark'));
+
+btn?.addEventListener('click', () => {
+    const isDark = !html.classList.contains('dark');
+    applyTheme(isDark);
+    localStorage.setItem('vo_theme', isDark ? 'dark' : 'light');
 });
 </script>
 @stack('scripts')
