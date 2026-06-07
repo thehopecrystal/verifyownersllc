@@ -7,10 +7,11 @@
 <form method="POST" action="{{ route('login') }}" class="space-y-5">
     @csrf
     <div>
-        <label class="form-label">Email Address</label>
-        <input type="email" name="email" value="{{ old('email') }}" required autofocus
-               class="form-input @error('email') border-red-400 @enderror"
-               placeholder="you@example.com">
+        <label class="form-label">Email or Username</label>
+        <input type="text" name="login" value="{{ old('login') }}" required autofocus
+               class="form-input @error('login') border-red-400 @enderror"
+               placeholder="you@example.com or @username">
+        @error('login')<p class="text-xs text-red-600 mt-1">{{ $message }}</p>@enderror
     </div>
     <div>
         <div class="flex items-center justify-between mb-1.5">

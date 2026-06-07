@@ -20,14 +20,29 @@ class LoginController extends Controller
 
     public function login(Request $request): RedirectResponse
     {
-        $credentials = $request->validate([
-            'email' => ['required', 'email'],
+        $request->validate([
+            'login'    => ['required', 'string'],
             'password' => ['required'],
         ]);
 
-        if (!Auth::attempt($credentials, $request->boolean('remember'))) {
+        $loginInput = $request->input('login');
+
+        // Resolve username to email when the input isn't an email address
+        if (filter_var($loginInput, FILTER_VALIDATE_EMAIL)) {
+            $email = $loginInput;
+        } else {
+            $found = \App\Models\User::where('username', $loginInput)->value('email');
+            if (!$found) {
+                throw ValidationException::withMessages([
+                    'login' => __('auth.failed'),
+                ]);
+            }
+            $email = $found;
+        }
+
+        if (!Auth::attempt(['email' => $email, 'password' => $request->password], $request->boolean('remember'))) {
             throw ValidationException::withMessages([
-                'email' => __('auth.failed'),
+                'login' => __('auth.failed'),
             ]);
         }
 
@@ -36,7 +51,7 @@ class LoginController extends Controller
         if (!$user->is_active) {
             Auth::logout();
             throw ValidationException::withMessages([
-                'email' => 'Your account has been suspended. Please contact support.',
+                'login' => 'Your account has been suspended. Please contact support.',
             ]);
         }
 
