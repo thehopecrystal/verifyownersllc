@@ -32,7 +32,7 @@ $monthlyLabels = collect($monthly)->pluck('label');
 <div class="space-y-6">
 
     {{-- ── Stats row ── --}}
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+    <div class="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
         <div class="stat-card border-l-4 border-blue-500">
             <div class="flex items-center justify-between mb-2">
                 <div class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Total Users</div>
@@ -42,6 +42,17 @@ $monthlyLabels = collect($monthly)->pluck('label');
             </div>
             <div class="text-3xl font-extrabold text-gray-900">{{ number_format($stats['total_users']) }}</div>
             <a href="{{ route('admin.users.index') }}" class="text-blue-600 text-xs mt-2 block hover:underline">Manage users →</a>
+        </div>
+
+        <div class="stat-card border-l-4 border-indigo-500">
+            <div class="flex items-center justify-between mb-2">
+                <div class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Total Assets</div>
+                <div class="w-8 h-8 bg-indigo-100 rounded-lg flex items-center justify-center">
+                    <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+                </div>
+            </div>
+            <div class="text-3xl font-extrabold text-gray-900">{{ number_format($stats['total_assets']) }}</div>
+            <div class="text-xs text-gray-400 mt-2">Registered on platform</div>
         </div>
 
         <div class="stat-card border-l-4 border-yellow-500">
@@ -74,7 +85,7 @@ $monthlyLabels = collect($monthly)->pluck('label');
                 </div>
             </div>
             <div class="text-3xl font-extrabold text-gray-900">{{ number_format($stats['approved_today']) }}</div>
-            <div class="text-xs text-gray-400 mt-2">{{ $stats['total_assets'] }} total assets</div>
+            <div class="text-xs text-gray-400 mt-2">Verifications approved</div>
         </div>
     </div>
 
