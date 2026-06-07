@@ -31,8 +31,39 @@ $monthlyLabels = collect($monthly)->pluck('label');
 
 <div class="space-y-6">
 
-    {{-- ── Stats row ── --}}
-    <div class="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
+    {{-- ── Welcome banner ── --}}
+    <div class="relative overflow-hidden bg-gradient-to-r from-slate-800 via-slate-900 to-indigo-900 rounded-2xl p-6 text-white shadow-xl">
+        <div class="absolute -top-10 -right-10 w-48 h-48 bg-white/5 rounded-full"></div>
+        <div class="absolute -bottom-8 right-32 w-28 h-28 bg-amber-500/10 rounded-full"></div>
+        <div class="relative flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+                <p class="text-slate-400 text-sm font-medium">{{ now()->format('l, d F Y') }}</p>
+                <h2 class="text-2xl font-bold mt-1 text-white">
+                    Good {{ now()->hour < 12 ? 'morning' : (now()->hour < 17 ? 'afternoon' : 'evening') }},
+                    {{ Str::words(auth()->user()->name, 1, '') }}!
+                </h2>
+                <p class="text-slate-400 text-sm mt-1">VerifyOwners Admin Panel &mdash; Africa's Trusted Asset &amp; Ownership Verification Network</p>
+            </div>
+            <div class="flex flex-wrap gap-3 flex-shrink-0">
+                <a href="{{ route('admin.verifications.index') }}"
+                   class="inline-flex items-center gap-2 bg-amber-500 hover:bg-amber-400 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition-colors shadow shadow-amber-500/20">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+                    Review Queue
+                    @if(($stats['pending_verifications'] + $stats['in_review']) > 0)
+                    <span class="bg-white/20 text-white text-xs font-bold px-1.5 py-0.5 rounded-full">{{ $stats['pending_verifications'] + $stats['in_review'] }}</span>
+                    @endif
+                </a>
+                <a href="{{ route('admin.users.index') }}"
+                   class="inline-flex items-center gap-2 bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-medium px-4 py-2.5 rounded-xl transition-colors">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197"/></svg>
+                    Manage Users
+                </a>
+            </div>
+        </div>
+    </div>
+
+    {{-- ── Stats row (4 cards) ── --}}
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="stat-card border-l-4 border-blue-500">
             <div class="flex items-center justify-between mb-2">
                 <div class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Total Users</div>
@@ -75,17 +106,6 @@ $monthlyLabels = collect($monthly)->pluck('label');
             </div>
             <div class="text-3xl font-extrabold text-gray-900">{{ number_format($stats['pending_transfers']) }}</div>
             <a href="{{ route('admin.transfers.index') }}" class="text-purple-600 text-xs mt-2 block hover:underline">View transfers →</a>
-        </div>
-
-        <div class="stat-card border-l-4 border-green-500">
-            <div class="flex items-center justify-between mb-2">
-                <div class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Approved Today</div>
-                <div class="w-8 h-8 bg-green-100 rounded-lg flex items-center justify-center">
-                    <svg class="w-4 h-4 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                </div>
-            </div>
-            <div class="text-3xl font-extrabold text-gray-900">{{ number_format($stats['approved_today']) }}</div>
-            <div class="text-xs text-gray-400 mt-2">Verifications approved</div>
         </div>
     </div>
 
