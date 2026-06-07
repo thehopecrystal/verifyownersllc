@@ -37,6 +37,7 @@ class SettingsController extends Controller
         Setting::set('maintenance_mode', $request->boolean('maintenance_mode') ? '1' : '0', 'general');
 
         if ($request->hasFile('logo')) {
+            $request->validate(['logo' => ['image', 'max:2048', 'mimes:png,jpg,jpeg,gif,svg']]);
             $path = $request->file('logo')->store('settings', 'public');
             Setting::set('app_logo', $path, 'general');
         }
@@ -58,6 +59,19 @@ class SettingsController extends Controller
 
     public function updatePayments(Request $request): RedirectResponse
     {
+        $request->validate([
+            'paystack_public_key'          => ['nullable', 'string', 'max:255'],
+            'paystack_secret_key'          => ['nullable', 'string', 'max:255'],
+            'flutterwave_public_key'       => ['nullable', 'string', 'max:255'],
+            'flutterwave_secret_key'       => ['nullable', 'string', 'max:255'],
+            'stripe_key'                   => ['nullable', 'string', 'max:255'],
+            'stripe_secret'                => ['nullable', 'string', 'max:255'],
+            'bank_name'                    => ['nullable', 'string', 'max:100'],
+            'bank_account_number'          => ['nullable', 'digits_between:10,12'],
+            'bank_account_name'            => ['nullable', 'string', 'max:150'],
+            'bank_transfer_instructions'   => ['nullable', 'string', 'max:500'],
+        ]);
+
         foreach (['paystack', 'flutterwave', 'stripe'] as $gw) {
             $enabled = $request->boolean("{$gw}_enabled");
             Setting::set("{$gw}_enabled", $enabled ? '1' : '0', 'payment');
@@ -101,10 +115,11 @@ class SettingsController extends Controller
     public function updateSmtp(Request $request): RedirectResponse
     {
         $request->validate([
-            'mail_host'         => ['required', 'string'],
-            'mail_port'         => ['required', 'integer'],
-            'mail_from_address' => ['required', 'email'],
-            'mail_from_name'    => ['required', 'string'],
+            'mail_host'         => ['required', 'string', 'max:255'],
+            'mail_port'         => ['required', 'integer', 'between:1,65535'],
+            'mail_username'     => ['nullable', 'string', 'max:255'],
+            'mail_from_address' => ['required', 'email', 'max:255'],
+            'mail_from_name'    => ['required', 'string', 'max:100'],
         ]);
         foreach (['mail_host','mail_port','mail_username','mail_encryption','mail_from_address','mail_from_name'] as $key) {
             Setting::set($key, $request->input($key, ''), 'smtp');
