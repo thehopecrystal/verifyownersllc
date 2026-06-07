@@ -41,6 +41,34 @@ $statusColors= ['draft'=>'#94a3b8','pending'=>'#f59e0b','in_review'=>'#3b82f6','
         </div>
     </div>
 
+    {{-- Wallet balance strip --}}
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-200 rounded-2xl px-6 py-4 shadow-sm">
+        <div class="flex items-center gap-4">
+            <div class="w-12 h-12 bg-emerald-600 rounded-xl flex items-center justify-center shadow shadow-emerald-600/20 flex-shrink-0">
+                <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/>
+                </svg>
+            </div>
+            <div>
+                <p class="text-xs text-emerald-700 font-semibold uppercase tracking-wider">Wallet Balance</p>
+                <p class="text-3xl font-extrabold text-emerald-900 tracking-tight">₦{{ number_format($walletBalance, 2) }}</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-3">
+            <a href="{{ route('wallet.index') }}"
+               class="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition-colors shadow shadow-emerald-600/20">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                </svg>
+                Top Up
+            </a>
+            <a href="{{ route('wallet.index') }}"
+               class="inline-flex items-center gap-2 border border-emerald-300 text-emerald-700 hover:bg-emerald-100 text-sm font-medium px-4 py-2.5 rounded-xl transition-colors">
+                View History
+            </a>
+        </div>
+    </div>
+
     {{-- Stat cards --}}
     <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         @foreach([

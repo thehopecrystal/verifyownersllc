@@ -70,9 +70,11 @@ class DashboardController extends Controller
             ];
         }
 
+        $walletBalance = $user->wallet_balance;
+
         return view('dashboard.index', compact(
             'stats', 'recentAssets', 'recentVerifications', 'recentTransfers',
-            'assetsByType', 'assetsByStatus', 'monthly'
+            'assetsByType', 'assetsByStatus', 'monthly', 'walletBalance'
         ));
     }
 }
