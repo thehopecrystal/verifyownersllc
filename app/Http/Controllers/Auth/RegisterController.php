@@ -28,6 +28,7 @@ class RegisterController extends Controller
     {
         $request->validate([
             'name'          => ['required', 'string', 'max:255'],
+            'username'      => ['required', 'string', 'min:3', 'max:30', 'unique:users,username', 'regex:/^[a-z0-9_]+$/'],
             'email'         => ['required', 'string', 'email', 'max:255', 'unique:users'],
             'phone'         => ['required', 'string', 'max:20'],
             'password'      => ['required', 'string', 'min:8', 'confirmed'],
@@ -45,6 +46,7 @@ class RegisterController extends Controller
 
         $user = new User([
             'name'     => $request->name,
+            'username' => $request->username,
             'email'    => $request->email,
             'phone'    => $request->phone,
             'password' => $request->password,

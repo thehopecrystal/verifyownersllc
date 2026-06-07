@@ -21,14 +21,15 @@ class ProfileController extends Controller
         $user = auth()->user();
 
         $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'phone' => ['nullable', 'string', 'max:20'],
-            'address' => ['nullable', 'string', 'max:500'],
-            'state' => ['nullable', 'string', 'max:100'],
-            'avatar' => ['nullable', 'image', 'max:2048'],
+            'name'     => ['required', 'string', 'max:255'],
+            'username' => ['nullable', 'string', 'min:3', 'max:30', 'regex:/^[a-z0-9_]+$/', 'unique:users,username,' . $user->id],
+            'phone'    => ['nullable', 'string', 'max:20'],
+            'address'  => ['nullable', 'string', 'max:500'],
+            'state'    => ['nullable', 'string', 'max:100'],
+            'avatar'   => ['nullable', 'image', 'max:2048'],
         ]);
 
-        $data = $request->only(['name', 'phone', 'address', 'state']);
+        $data = $request->only(['name', 'username', 'phone', 'address', 'state']);
 
         if ($request->hasFile('avatar')) {
             $path = $request->file('avatar')->store('avatars', 'public');

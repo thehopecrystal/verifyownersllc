@@ -9,7 +9,7 @@
             <form method="GET" class="flex flex-wrap gap-3 items-end">
                 <div>
                     <label class="form-label text-xs">Search</label>
-                    <input type="text" name="search" value="{{ request('search') }}" placeholder="Name, email or phone..." class="form-input w-64">
+                    <input type="text" name="search" value="{{ request('search') }}" placeholder="Name, username, email or phone..." class="form-input w-64">
                 </div>
                 <div>
                     <label class="form-label text-xs">Role</label>
@@ -58,6 +58,9 @@
                                 <img src="{{ $user->avatar_url }}" class="w-9 h-9 rounded-full" alt="">
                                 <div>
                                     <div class="font-medium text-gray-900">{{ $user->name }}</div>
+                                    @if($user->username)
+                                    <div class="text-xs text-blue-500 font-mono">@{{ $user->username }}</div>
+                                    @endif
                                     <div class="text-xs text-gray-400">{{ $user->email }}</div>
                                 </div>
                             </div>
