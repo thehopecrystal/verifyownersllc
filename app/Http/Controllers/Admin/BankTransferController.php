@@ -9,7 +9,9 @@ use App\Models\User;
 use App\Models\WalletTransaction;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class BankTransferController extends Controller
@@ -26,13 +28,26 @@ class BankTransferController extends Controller
         return view('admin.bank-transfers.index', compact('payments', 'pendingCount'));
     }
 
+    public function proof(Payment $payment): Response
+    {
+        $resp = $payment->gateway_response ?? [];
+        $path = $resp['proof_path'] ?? null;
+
+        abort_if(!$path || !Storage::disk('local')->exists($path), 404);
+
+        return response()->file(Storage::disk('local')->path($path));
+    }
+
     public function approve(Request $request, Payment $payment): RedirectResponse
     {
-        if ($payment->gateway !== 'bank_transfer' || $payment->status !== 'pending') {
-            return back()->with('error', 'This payment cannot be approved.');
-        }
+        try { DB::transaction(function () use ($payment) {
+            // Re-fetch inside transaction with lock to prevent double-approval race
+            $payment = Payment::where('id', $payment->id)->lockForUpdate()->firstOrFail();
 
-        DB::transaction(function () use ($payment) {
+            if ($payment->gateway !== 'bank_transfer' || $payment->status !== 'pending') {
+                throw new \RuntimeException('already_processed');
+            }
+
             $payment->update([
                 'status'            => 'success',
                 'gateway_reference' => 'admin-approved-' . now()->timestamp,
@@ -54,7 +69,12 @@ class BankTransferController extends Controller
             ]);
 
             AuditLog::record('bank_transfer_approved', "Bank transfer approved: {$payment->reference} — ₦{$payment->amount}");
-        });
+        }); } catch (\RuntimeException $e) {
+            if ($e->getMessage() === 'already_processed') {
+                return back()->with('error', 'This payment has already been processed.');
+            }
+            throw $e;
+        }
 
         return back()->with('success', "₦" . number_format($payment->amount, 2) . " credited to user's wallet.");
     }

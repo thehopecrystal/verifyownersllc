@@ -169,7 +169,7 @@ Route::middleware('auth')->group(function () {
 
         // ── Wallet ────────────────────────────────────────────────────────────
         Route::get('/wallet', [WalletController::class, 'index'])->name('wallet.index');
-        Route::post('/wallet/topup', [WalletController::class, 'topup'])->name('wallet.topup')->middleware('two_factor');
+        Route::post('/wallet/topup', [WalletController::class, 'topup'])->name('wallet.topup')->middleware(['two_factor', 'throttle:10,1']);
         Route::get('/wallet/callback', [WalletController::class, 'callback'])->name('wallet.callback');
         Route::post('/wallet/bank-transfer', [WalletController::class, 'bankTransferSubmit'])->name('wallet.bank-transfer')->middleware('throttle:5,1');
 
@@ -272,6 +272,7 @@ Route::middleware(['auth', 'verified', 'admin'])->prefix('admin')->name('admin.'
 
     // Bank Transfers (manual wallet top-up verification)
     Route::get('/bank-transfers', [Admin\BankTransferController::class, 'index'])->name('bank-transfers.index');
+    Route::get('/bank-transfers/{payment}/proof', [Admin\BankTransferController::class, 'proof'])->name('bank-transfers.proof');
     Route::post('/bank-transfers/{payment}/approve', [Admin\BankTransferController::class, 'approve'])->name('bank-transfers.approve');
     Route::post('/bank-transfers/{payment}/reject', [Admin\BankTransferController::class, 'reject'])->name('bank-transfers.reject');
 

@@ -153,7 +153,7 @@ class WalletController extends Controller
 
         if ($request->hasFile('proof')) {
             $gatewayResponse['proof_path'] = $request->file('proof')
-                ->store('bank_transfer_proofs', 'public');
+                ->store('bank_transfer_proofs', 'local');
         }
 
         Payment::create([

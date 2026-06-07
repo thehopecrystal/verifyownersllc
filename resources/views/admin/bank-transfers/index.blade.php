@@ -74,7 +74,7 @@
                         </td>
                         <td>
                             @if(!empty($resp['proof_path']))
-                            <a href="{{ asset('storage/' . $resp['proof_path']) }}" target="_blank"
+                            <a href="{{ route('admin.bank-transfers.proof', $payment) }}" target="_blank"
                                class="inline-flex items-center gap-1 text-blue-600 hover:underline text-xs font-medium">
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
