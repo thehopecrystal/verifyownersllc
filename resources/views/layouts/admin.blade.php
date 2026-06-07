@@ -78,6 +78,15 @@
                 Inspections
             </a>
 
+            <a href="{{ route('admin.bank-transfers.index') }}" class="sidebar-link {{ request()->routeIs('admin.bank-transfers.*') ? 'active' : '' }}">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 14v3m4-3v3m4-3v3M3 21h18M3 10h18M3 7l9-4 9 4M4 10h16v11H4V10z"/></svg>
+                Bank Transfers
+                @php $pendingBt = \App\Models\Payment::where('gateway','bank_transfer')->where('status','pending')->count(); @endphp
+                @if($pendingBt > 0)
+                <span class="ml-auto bg-green-600 text-white text-xs font-bold px-2 py-0.5 rounded-full">{{ $pendingBt }}</span>
+                @endif
+            </a>
+
             <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 mt-4 mb-2">Reports</div>
 
             <a href="{{ route('admin.exports.index') }}" class="sidebar-link {{ request()->routeIs('admin.exports.*') ? 'active' : '' }}">

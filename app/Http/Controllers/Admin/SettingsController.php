@@ -71,6 +71,15 @@ class SettingsController extends Controller
                 }
             }
         }
+        // Bank transfer
+        $btEnabled = $request->boolean('bank_transfer_enabled');
+        Setting::set('bank_transfer_enabled', $btEnabled ? '1' : '0', 'payment');
+        foreach (['bank_name', 'bank_account_number', 'bank_account_name', 'bank_transfer_instructions'] as $key) {
+            if ($request->filled($key)) {
+                Setting::set($key, $request->input($key), 'payment');
+            }
+        }
+
         AuditLog::record('settings_updated', 'Payment gateway settings updated');
         return back()->with('success', 'Payment settings saved.')->with('active_tab', 'payments');
     }

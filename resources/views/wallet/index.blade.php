@@ -57,6 +57,88 @@
         </div>
     </div>
 
+    {{-- ── Bank Transfer Top-Up ────────────────────────────────────────── --}}
+    @if(\App\Models\Setting::get('bank_transfer_enabled'))
+    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+        <div class="px-6 py-4 border-b border-gray-100 flex items-center gap-3">
+            <div class="w-9 h-9 bg-blue-100 rounded-lg flex items-center justify-center flex-shrink-0">
+                <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 14v3m4-3v3m4-3v3M3 21h18M3 10h18M3 7l9-4 9 4M4 10h16v11H4V10z"/>
+                </svg>
+            </div>
+            <div>
+                <h2 class="font-semibold text-gray-900">Bank Transfer Top-Up</h2>
+                <p class="text-gray-500 text-sm">Transfer directly to our account and submit your proof</p>
+            </div>
+        </div>
+
+        <div class="p-6 space-y-5">
+            {{-- Bank details card --}}
+            <div class="bg-blue-50 border border-blue-200 rounded-xl p-5 space-y-3">
+                <p class="text-xs font-semibold text-blue-700 uppercase tracking-wider">Our Bank Account Details</p>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <p class="text-xs text-blue-500 mb-0.5">Bank Name</p>
+                        <p class="text-sm font-bold text-blue-900">{{ \App\Models\Setting::get('bank_name', '—') }}</p>
+                    </div>
+                    <div>
+                        <p class="text-xs text-blue-500 mb-0.5">Account Number</p>
+                        <p class="text-sm font-bold text-blue-900 font-mono tracking-widest">{{ \App\Models\Setting::get('bank_account_number', '—') }}</p>
+                    </div>
+                    <div>
+                        <p class="text-xs text-blue-500 mb-0.5">Account Name</p>
+                        <p class="text-sm font-bold text-blue-900">{{ \App\Models\Setting::get('bank_account_name', '—') }}</p>
+                    </div>
+                </div>
+                @if(\App\Models\Setting::get('bank_transfer_instructions'))
+                <div class="pt-2 border-t border-blue-200">
+                    <p class="text-xs text-blue-600">{{ \App\Models\Setting::get('bank_transfer_instructions') }}</p>
+                </div>
+                @endif
+            </div>
+
+            {{-- Submission form --}}
+            <form method="POST" action="{{ route('wallet.bank-transfer') }}" enctype="multipart/form-data" class="space-y-4">
+                @csrf
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1.5">Amount Transferred (₦) <span class="text-red-500">*</span></label>
+                        <div class="relative">
+                            <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 font-semibold text-sm">₦</span>
+                            <input type="number" name="amount" min="100" step="50" placeholder="e.g. 5000"
+                                   value="{{ old('amount') }}"
+                                   class="w-full border border-gray-200 rounded-lg pl-7 pr-3 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-400 outline-none @error('amount') border-red-400 @enderror">
+                        </div>
+                        @error('amount')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1.5">Proof of Payment <span class="text-gray-400 font-normal text-xs">— JPG/PNG/PDF · max 5 MB</span></label>
+                        <input type="file" name="proof" accept=".jpg,.jpeg,.png,.pdf"
+                               class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-600 focus:ring-2 focus:ring-blue-500 outline-none @error('proof') border-red-400 @enderror">
+                        @error('proof')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1.5">Transfer Note / Reference <span class="text-red-500">*</span></label>
+                    <textarea name="user_note" rows="2" maxlength="500" placeholder="e.g. Transferred ₦5,000 on 7 June 2026 from GTBank, sender: John Doe"
+                              class="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-400 outline-none resize-none @error('user_note') border-red-400 @enderror">{{ old('user_note') }}</textarea>
+                    @error('user_note')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
+                </div>
+                <div class="flex items-center gap-4 pt-1">
+                    <button type="submit"
+                            class="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 py-2.5 rounded-lg text-sm transition-colors shadow shadow-blue-600/20">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                        Submit Transfer
+                    </button>
+                    <p class="text-xs text-gray-400">Your wallet will be credited within 24 hours after admin verification.</p>
+                </div>
+            </form>
+        </div>
+    </div>
+    @endif
+
     {{-- ── Transaction History ───────────────────────────────────────────── --}}
     <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
         <div class="px-6 py-4 border-b border-gray-100">

@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AuditLog;
 use App\Models\Payment;
+use App\Models\Setting;
 use App\Models\WalletTransaction;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -129,5 +131,45 @@ class WalletController extends Controller
 
         $key = array_key_first($result);
         return redirect()->route('wallet.index')->with($key, $result[$key]);
+    }
+
+    public function bankTransferSubmit(Request $request): RedirectResponse
+    {
+        if (!Setting::get('bank_transfer_enabled')) {
+            return redirect()->route('wallet.index')->with('error', 'Bank transfer payments are currently unavailable.');
+        }
+
+        $validated = $request->validate([
+            'amount'    => ['required', 'numeric', 'min:100', 'max:10000000'],
+            'user_note' => ['required', 'string', 'max:500'],
+            'proof'     => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
+        ]);
+
+        $user      = auth()->user();
+        $amount    = round((float) $validated['amount'], 2);
+        $reference = 'VO-BT-' . strtoupper(Str::random(10));
+
+        $gatewayResponse = ['user_note' => $validated['user_note'], 'proof_path' => null];
+
+        if ($request->hasFile('proof')) {
+            $gatewayResponse['proof_path'] = $request->file('proof')
+                ->store('bank_transfer_proofs', 'public');
+        }
+
+        Payment::create([
+            'user_id'          => $user->id,
+            'reference'        => $reference,
+            'amount'           => $amount,
+            'currency'         => 'NGN',
+            'status'           => 'pending',
+            'gateway'          => 'bank_transfer',
+            'description'      => 'Wallet top-up via bank transfer',
+            'gateway_response' => $gatewayResponse,
+        ]);
+
+        AuditLog::record('bank_transfer_submitted', "Bank transfer submitted ₦{$amount}", ['reference' => $reference]);
+
+        return redirect()->route('wallet.index')
+            ->with('success', "Transfer submitted (ref: {$reference}). Your wallet will be credited after admin verification — usually within 24 hours.");
     }
 }

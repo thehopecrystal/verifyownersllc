@@ -201,6 +201,53 @@
                 </div>
             </div>
             @endforeach
+
+            {{-- Bank Transfer --}}
+            @php $btEnabled = \App\Models\Setting::get('bank_transfer_enabled'); @endphp
+            <div class="card">
+                <div class="card-body">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 bg-green-100 rounded-xl flex items-center justify-center text-lg">🏦</div>
+                            <div>
+                                <div class="font-semibold text-gray-900">Bank Transfer</div>
+                                <div class="text-xs text-gray-500">Manual bank transfer — admin verifies before crediting wallet</div>
+                            </div>
+                        </div>
+                        <label class="relative cursor-pointer">
+                            <input type="checkbox" name="bank_transfer_enabled" value="1"
+                                class="sr-only peer gateway-toggle" data-target="bank-transfer-keys"
+                                {{ $btEnabled ? 'checked' : '' }}>
+                            <div class="w-11 h-6 bg-gray-200 rounded-full peer peer-checked:bg-green-600 after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full"></div>
+                        </label>
+                    </div>
+                    <div id="bank-transfer-keys" class="{{ $btEnabled ? '' : 'hidden' }} mt-4 pt-4 border-t border-gray-100 space-y-4">
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div>
+                                <label class="form-label text-xs">Bank Name</label>
+                                <input type="text" name="bank_name" value="{{ \App\Models\Setting::get('bank_name') }}" class="form-input" placeholder="e.g. First Bank of Nigeria">
+                            </div>
+                            <div>
+                                <label class="form-label text-xs">Account Number</label>
+                                <input type="text" name="bank_account_number" value="{{ \App\Models\Setting::get('bank_account_number') }}" class="form-input font-mono" placeholder="0123456789">
+                            </div>
+                            <div>
+                                <label class="form-label text-xs">Account Name</label>
+                                <input type="text" name="bank_account_name" value="{{ \App\Models\Setting::get('bank_account_name') }}" class="form-input" placeholder="VerifyOwners Ltd">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="form-label text-xs">Transfer Instructions <span class="text-gray-400 font-normal">(shown to users)</span></label>
+                            <textarea name="bank_transfer_instructions" rows="2" class="form-input" placeholder="e.g. Use your name as payment narration. Allow up to 24 hours for wallet credit after submission.">{{ \App\Models\Setting::get('bank_transfer_instructions') }}</textarea>
+                        </div>
+                        <a href="{{ route('admin.bank-transfers.index') }}" class="inline-flex items-center gap-2 text-sm text-green-700 font-medium hover:underline">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+                            View pending bank transfers →
+                        </a>
+                    </div>
+                </div>
+            </div>
+
             <button type="submit" class="btn-primary">Save Payment Settings</button>
         </form>
     </div>

@@ -171,6 +171,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/wallet', [WalletController::class, 'index'])->name('wallet.index');
         Route::post('/wallet/topup', [WalletController::class, 'topup'])->name('wallet.topup')->middleware('two_factor');
         Route::get('/wallet/callback', [WalletController::class, 'callback'])->name('wallet.callback');
+        Route::post('/wallet/bank-transfer', [WalletController::class, 'bankTransferSubmit'])->name('wallet.bank-transfer')->middleware('throttle:5,1');
 
         // ── Paystack (initialize + verify) ────────────────────────────────────
         Route::post('/paystack/initialize', [PaystackController::class, 'initializePayment'])->name('paystack.initialize');
@@ -268,6 +269,11 @@ Route::middleware(['auth', 'verified', 'admin'])->prefix('admin')->name('admin.'
     Route::get('/fraud', [Admin\FraudController::class, 'index'])->name('fraud.index');
     Route::get('/fraud/{alert}', [Admin\FraudController::class, 'show'])->name('fraud.show');
     Route::post('/fraud/{alert}/resolve', [Admin\FraudController::class, 'resolve'])->name('fraud.resolve');
+
+    // Bank Transfers (manual wallet top-up verification)
+    Route::get('/bank-transfers', [Admin\BankTransferController::class, 'index'])->name('bank-transfers.index');
+    Route::post('/bank-transfers/{payment}/approve', [Admin\BankTransferController::class, 'approve'])->name('bank-transfers.approve');
+    Route::post('/bank-transfers/{payment}/reject', [Admin\BankTransferController::class, 'reject'])->name('bank-transfers.reject');
 
     // Reports
     Route::get('/reports', [Admin\ExportController::class, 'index'])->name('reports.index');
