@@ -10,6 +10,9 @@
                 <img src="{{ $user->avatar_url }}" class="w-16 h-16 rounded-full" alt="">
                 <div class="flex-1">
                     <h2 class="text-xl font-bold text-gray-900">{{ $user->name }}</h2>
+                    @if($user->username)
+                    <p class="text-sm text-blue-600 font-mono">@{{ $user->username }}</p>
+                    @endif
                     <p class="text-gray-500">{{ $user->email }}</p>
                     <div class="flex gap-2 mt-2">
                         <span class="badge badge-{{ $user->role === 'super_admin' ? 'purple' : ($user->role === 'admin' ? 'blue' : 'gray') }}">

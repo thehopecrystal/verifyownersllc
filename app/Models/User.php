@@ -27,7 +27,7 @@ class User extends Authenticatable implements MustVerifyEmail
     // Only user-editable profile fields. Sensitive/privileged fields are set explicitly
     // in controllers/services — never via mass-assignment to prevent privilege escalation.
     protected $fillable = [
-        'name', 'email', 'password', 'phone', 'avatar', 'address', 'state', 'country',
+        'name', 'username', 'email', 'password', 'phone', 'avatar', 'address', 'state', 'country',
         'google_id', 'facebook_id',
     ];
 

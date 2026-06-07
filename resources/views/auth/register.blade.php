@@ -26,6 +26,18 @@
             @error('name')<p class="text-xs text-red-600 mt-1">{{ $message }}</p>@enderror
         </div>
         <div>
+            <label class="form-label">Username</label>
+            <div class="relative">
+                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 select-none text-sm">@</span>
+                <input type="text" name="username" value="{{ old('username') }}" required
+                       class="form-input pl-7 @error('username') border-red-400 @enderror"
+                       placeholder="johnsmith23" minlength="3" maxlength="30"
+                       oninput="this.value=this.value.toLowerCase().replace(/[^a-z0-9_]/g,'')">
+            </div>
+            <p class="text-xs text-gray-400 mt-1">Lowercase letters, numbers and underscores only.</p>
+            @error('username')<p class="text-xs text-red-600 mt-1">{{ $message }}</p>@enderror
+        </div>
+        <div>
             <label class="form-label">Email Address</label>
             <input type="email" name="email" value="{{ old('email') }}" required
                    class="form-input @error('email') border-red-400 @enderror"

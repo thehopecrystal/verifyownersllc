@@ -23,6 +23,17 @@
                         <input type="text" name="name" value="{{ old('name', $user->name) }}" required class="form-input">
                     </div>
                     <div>
+                        <label class="form-label">Username</label>
+                        <div class="relative">
+                            <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 select-none text-sm">@</span>
+                            <input type="text" name="username" value="{{ old('username', $user->username) }}"
+                                   class="form-input pl-7 @error('username') border-red-400 @enderror"
+                                   placeholder="yourname" minlength="3" maxlength="30"
+                                   oninput="this.value=this.value.toLowerCase().replace(/[^a-z0-9_]/g,'')">
+                        </div>
+                        @error('username')<p class="text-xs text-red-600 mt-1">{{ $message }}</p>@enderror
+                    </div>
+                    <div>
                         <label class="form-label">Email Address</label>
                         <input type="email" value="{{ $user->email }}" disabled class="form-input bg-gray-50 text-gray-500">
                     </div>
