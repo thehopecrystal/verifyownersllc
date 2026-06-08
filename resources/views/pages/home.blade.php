@@ -7,126 +7,406 @@
 <script>document.body.classList.add('hero-page');</script>
 
 {{-- ══════════════════════════════════════════════════════════════════════════
-     HERO
+     HERO — Slideshow
 ══════════════════════════════════════════════════════════════════════════ --}}
-<section class="relative min-h-screen flex items-center overflow-hidden bg-slate-900">
-    {{-- Background grid --}}
-    <div class="absolute inset-0 opacity-20"
+<section class="relative min-h-screen flex flex-col overflow-hidden bg-slate-900" id="hero-section">
+
+    {{-- Shared background grid --}}
+    <div class="absolute inset-0 opacity-20 pointer-events-none"
          style="background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:60px 60px"></div>
-    {{-- Gradient orbs --}}
-    <div class="absolute top-1/4 -left-32 w-96 h-96 bg-blue-600/30 rounded-full blur-3xl"></div>
-    <div class="absolute bottom-1/4 -right-32 w-96 h-96 bg-indigo-600/20 rounded-full blur-3xl"></div>
-    <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-blue-900/20 rounded-full blur-3xl"></div>
 
-    <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-32 pb-20 lg:pt-40 lg:pb-28">
-        <div class="flex flex-col lg:flex-row items-center gap-12 lg:gap-16">
-
-            {{-- Left: copy --}}
-            <div class="flex-1 text-center lg:text-left">
-                <div class="inline-flex items-center gap-2 bg-blue-600/20 border border-blue-500/30 text-blue-300 text-xs font-semibold px-4 py-2 rounded-full mb-6">
-                    <span class="w-2 h-2 bg-blue-400 rounded-full animate-pulse"></span>
-                    Africa's #1 Asset Verification Network
-                </div>
-
-                <h1 class="text-4xl sm:text-5xl lg:text-6xl font-black text-white leading-[1.1] tracking-tight mb-6">
-                    Prove Ownership.<br>
-                    <span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-cyan-400 to-green-400">
-                        Protect Your Assets.
-                    </span>
-                </h1>
-
-                <p class="text-lg text-slate-300 leading-relaxed mb-8 max-w-xl mx-auto lg:mx-0">
-                    The most trusted platform for registering, verifying, and transferring ownership of land, vehicles, electronics, and other valuable assets across Africa.
-                </p>
-
-                <div class="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start mb-10">
-                    <a href="{{ route('register') }}"
-                       class="bg-blue-600 hover:bg-blue-500 text-white font-bold px-8 py-4 rounded-xl text-base transition-all shadow-lg shadow-blue-600/40 hover:shadow-blue-500/50 hover:-translate-y-0.5">
-                        Start for Free →
-                    </a>
-                    <a href="{{ route('how-it-works') }}"
-                       class="border border-slate-600 hover:border-slate-400 text-slate-300 hover:text-white font-semibold px-8 py-4 rounded-xl text-base transition-all">
-                        How It Works
-                    </a>
-                </div>
-
-                {{-- Trust badges --}}
-                <div class="flex flex-wrap gap-4 justify-center lg:justify-start text-xs text-slate-400">
-                    @foreach(['🔒 Bank-grade encryption','✅ Government verified','🇳🇬 Made in Nigeria','⚡ Instant QR certificates'] as $badge)
-                    <span class="flex items-center gap-1.5">{{ $badge }}</span>
-                    @endforeach
-                </div>
-            </div>
-
-            {{-- Right: hero card --}}
-            <div class="flex-1 w-full max-w-md lg:max-w-none">
-                <div class="relative">
-                    {{-- Main card --}}
-                    <div class="bg-slate-800/70 backdrop-blur-xl border border-slate-700/50 rounded-2xl p-6 shadow-2xl">
-                        <div class="flex items-center justify-between mb-5">
-                            <div>
-                                <div class="text-xs text-slate-400 font-medium">Asset Certificate</div>
-                                <div class="font-bold text-white mt-0.5">VEH-EDB67E41</div>
-                            </div>
-                            <div class="bg-green-500/20 border border-green-500/40 text-green-400 text-xs font-bold px-3 py-1 rounded-full flex items-center gap-1.5">
-                                <span class="w-1.5 h-1.5 bg-green-400 rounded-full"></span> VERIFIED
-                            </div>
-                        </div>
-
-                        <div class="bg-slate-900/60 rounded-xl p-4 mb-4">
-                            <div class="text-xs text-slate-500 mb-1">Registered Asset</div>
-                            <div class="text-white font-semibold">2022 Toyota Camry LE</div>
-                            <div class="text-slate-400 text-xs mt-1">Plate: LAG-123-AA • Silver</div>
-                        </div>
-
-                        <div class="grid grid-cols-2 gap-3 mb-4">
-                            <div class="bg-slate-900/60 rounded-xl p-3">
-                                <div class="text-xs text-slate-500 mb-1">Owner</div>
-                                <div class="text-white text-sm font-medium">John Adeyemi</div>
-                            </div>
-                            <div class="bg-slate-900/60 rounded-xl p-3">
-                                <div class="text-xs text-slate-500 mb-1">Issued</div>
-                                <div class="text-white text-sm font-medium">15 Jan 2026</div>
-                            </div>
-                        </div>
-
-                        <div class="flex items-center justify-between">
-                            <div class="w-12 h-12 bg-white rounded-lg flex items-center justify-center">
-                                <svg class="w-8 h-8 text-slate-900" viewBox="0 0 24 24" fill="currentColor">
-                                    <path d="M3 3h7v7H3V3zm1 1v5h5V4H4zm1 1h3v3H5V5zm9-2h7v7h-7V3zm1 1v5h5V4h-5zm1 1h3v3h-3V5zM3 14h7v7H3v-7zm1 1v5h5v-5H4zm1 1h3v3H5v-3zm9 0h2v2h-2v-2zm3 0h2v2h-2v-2zm-3 3h2v2h-2v-2zm3 0h2v2h-2v-2z"/>
-                                </svg>
-                            </div>
-                            <div class="text-right">
-                                <div class="text-xs text-slate-400">Verified by</div>
-                                <div class="text-blue-400 text-sm font-semibold">VerifyOwners</div>
-                            </div>
-                        </div>
+    {{-- ── SLIDE 1 · Land & Property ──────────────────────────────────────── --}}
+    <div class="hero-slide absolute inset-0 flex flex-col justify-center transition-opacity duration-700 opacity-100" data-index="0">
+        <div class="absolute top-1/4 -left-32 w-96 h-96 bg-emerald-600/25 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="absolute bottom-1/3 -right-32 w-80 h-80 bg-teal-600/15 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-28 pb-32 w-full">
+            <div class="flex flex-col lg:flex-row items-center gap-12 lg:gap-16">
+                <div class="flex-1 text-center lg:text-left">
+                    <div class="inline-flex items-center gap-2 bg-emerald-600/20 border border-emerald-500/30 text-emerald-300 text-xs font-semibold px-4 py-2 rounded-full mb-6">
+                        <span class="text-sm">🏡</span> Land &amp; Property Verification
                     </div>
-
-                    {{-- Floating notification --}}
-                    <div class="absolute -top-4 -right-4 bg-green-500 text-white text-xs font-bold px-3 py-1.5 rounded-full shadow-lg shadow-green-500/40 flex items-center gap-1.5 animate-bounce">
-                        <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>
-                        Verified!
+                    <h1 class="text-4xl sm:text-5xl lg:text-6xl font-black text-white leading-[1.1] tracking-tight mb-6">
+                        Prove Your<br>Land Title.
+                        <span class="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 via-teal-400 to-cyan-400">
+                            Own It Forever.
+                        </span>
+                    </h1>
+                    <p class="text-lg text-slate-300 leading-relaxed mb-8 max-w-xl mx-auto lg:mx-0">
+                        Register land titles, survey plans, and C-of-O. Create an unbreakable digital record of ownership that's instantly verifiable by anyone, anywhere.
+                    </p>
+                    <div class="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start mb-10">
+                        <a href="{{ route('register') }}" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-8 py-4 rounded-xl text-base transition-all shadow-lg shadow-emerald-600/40 hover:-translate-y-0.5">Register Land Now →</a>
+                        <a href="{{ route('how-it-works') }}" class="border border-slate-600 hover:border-slate-400 text-slate-300 hover:text-white font-semibold px-8 py-4 rounded-xl text-base transition-all">How It Works</a>
+                    </div>
+                    <div class="flex flex-wrap gap-4 justify-center lg:justify-start text-xs text-slate-400">
+                        @foreach(['🔒 Bank-grade encryption','✅ Government verified','🇳🇬 Made in Nigeria','⚡ Instant QR certificates'] as $b)
+                        <span>{{ $b }}</span>
+                        @endforeach
+                    </div>
+                </div>
+                <div class="flex-1 w-full max-w-md lg:max-w-none">
+                    <div class="relative">
+                        <div class="bg-slate-800/70 backdrop-blur-xl border border-slate-700/50 rounded-2xl p-6 shadow-2xl">
+                            <div class="flex items-center justify-between mb-5">
+                                <div>
+                                    <div class="text-xs text-slate-400 font-medium">Land Certificate</div>
+                                    <div class="font-bold text-white mt-0.5">LND-A4C92F01</div>
+                                </div>
+                                <div class="bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 text-xs font-bold px-3 py-1 rounded-full flex items-center gap-1.5">
+                                    <span class="w-1.5 h-1.5 bg-emerald-400 rounded-full"></span> VERIFIED
+                                </div>
+                            </div>
+                            <div class="bg-slate-900/60 rounded-xl p-4 mb-4">
+                                <div class="text-xs text-slate-500 mb-1">Registered Property</div>
+                                <div class="text-white font-semibold">Plot 14, Block C — Lekki Phase 1</div>
+                                <div class="text-slate-400 text-xs mt-1">C-of-O No. LA-2024-00782 · Lagos State</div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-3 mb-4">
+                                <div class="bg-slate-900/60 rounded-xl p-3">
+                                    <div class="text-xs text-slate-500 mb-1">Owner</div>
+                                    <div class="text-white text-sm font-medium">Emeka Okonkwo</div>
+                                </div>
+                                <div class="bg-slate-900/60 rounded-xl p-3">
+                                    <div class="text-xs text-slate-500 mb-1">Area</div>
+                                    <div class="text-white text-sm font-medium">650 sqm</div>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <div class="w-12 h-12 bg-white rounded-lg flex items-center justify-center flex-shrink-0">
+                                    <svg class="w-8 h-8 text-slate-900" viewBox="0 0 24 24" fill="currentColor"><path d="M3 3h7v7H3V3zm1 1v5h5V4H4zm1 1h3v3H5V5zm9-2h7v7h-7V3zm1 1v5h5V4h-5zm1 1h3v3h-3V5zM3 14h7v7H3v-7zm1 1v5h5v-5H4zm1 1h3v3H5v-3zm9 0h2v2h-2v-2zm3 0h2v2h-2v-2zm-3 3h2v2h-2v-2zm3 0h2v2h-2v-2z"/></svg>
+                                </div>
+                                <div class="text-right">
+                                    <div class="text-xs text-slate-400">Verified by</div>
+                                    <div class="text-emerald-400 text-sm font-semibold">VerifyOwners</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="absolute -top-4 -right-4 bg-emerald-500 text-white text-xs font-bold px-3 py-1.5 rounded-full shadow-lg shadow-emerald-500/40 flex items-center gap-1.5 animate-bounce">
+                            <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>
+                            Title Verified!
+                        </div>
                     </div>
                 </div>
             </div>
-        </div>
-
-        {{-- Stats --}}
-        <div class="mt-16 grid grid-cols-2 lg:grid-cols-4 gap-6 border-t border-slate-800 pt-10">
-            @foreach([
-                ['val'=>'50,000+','label'=>'Assets Registered'],
-                ['val'=>'12,000+','label'=>'Verified Owners'],
-                ['val'=>'36 States','label'=>'Coverage Across Nigeria'],
-                ['val'=>'99.9%',  'label'=>'Platform Uptime'],
-            ] as $s)
-            <div class="text-center">
-                <div class="text-2xl lg:text-3xl font-black text-white">{{ $s['val'] }}</div>
-                <div class="text-slate-400 text-sm mt-1">{{ $s['label'] }}</div>
-            </div>
-            @endforeach
         </div>
     </div>
+
+    {{-- ── SLIDE 2 · Vehicle ───────────────────────────────────────────────── --}}
+    <div class="hero-slide absolute inset-0 flex flex-col justify-center transition-opacity duration-700 opacity-0 pointer-events-none" data-index="1">
+        <div class="absolute top-1/4 -left-32 w-96 h-96 bg-blue-600/30 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="absolute bottom-1/3 -right-32 w-96 h-96 bg-indigo-600/20 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-28 pb-32 w-full">
+            <div class="flex flex-col lg:flex-row items-center gap-12 lg:gap-16">
+                <div class="flex-1 text-center lg:text-left">
+                    <div class="inline-flex items-center gap-2 bg-blue-600/20 border border-blue-500/30 text-blue-300 text-xs font-semibold px-4 py-2 rounded-full mb-6">
+                        <span class="text-sm">🚗</span> Vehicle Ownership Verification
+                    </div>
+                    <h1 class="text-4xl sm:text-5xl lg:text-6xl font-black text-white leading-[1.1] tracking-tight mb-6">
+                        Stop Auto Fraud.<br>
+                        <span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-cyan-400 to-sky-400">
+                            Verify Instantly.
+                        </span>
+                    </h1>
+                    <p class="text-lg text-slate-300 leading-relaxed mb-8 max-w-xl mx-auto lg:mx-0">
+                        Verify cars, trucks, and motorcycles by plate number, VIN, and engine number. Enable theft alerts and confirm any vehicle's ownership history in seconds.
+                    </p>
+                    <div class="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start mb-10">
+                        <a href="{{ route('register') }}" class="bg-blue-600 hover:bg-blue-500 text-white font-bold px-8 py-4 rounded-xl text-base transition-all shadow-lg shadow-blue-600/40 hover:-translate-y-0.5">Register Vehicle →</a>
+                        <a href="{{ route('how-it-works') }}" class="border border-slate-600 hover:border-slate-400 text-slate-300 hover:text-white font-semibold px-8 py-4 rounded-xl text-base transition-all">How It Works</a>
+                    </div>
+                    <div class="flex flex-wrap gap-4 justify-center lg:justify-start text-xs text-slate-400">
+                        @foreach(['🔒 Bank-grade encryption','✅ Government verified','🇳🇬 Made in Nigeria','⚡ Instant QR certificates'] as $b)
+                        <span>{{ $b }}</span>
+                        @endforeach
+                    </div>
+                </div>
+                <div class="flex-1 w-full max-w-md lg:max-w-none">
+                    <div class="relative">
+                        <div class="bg-slate-800/70 backdrop-blur-xl border border-slate-700/50 rounded-2xl p-6 shadow-2xl">
+                            <div class="flex items-center justify-between mb-5">
+                                <div>
+                                    <div class="text-xs text-slate-400 font-medium">Vehicle Certificate</div>
+                                    <div class="font-bold text-white mt-0.5">VEH-EDB67E41</div>
+                                </div>
+                                <div class="bg-green-500/20 border border-green-500/40 text-green-400 text-xs font-bold px-3 py-1 rounded-full flex items-center gap-1.5">
+                                    <span class="w-1.5 h-1.5 bg-green-400 rounded-full"></span> VERIFIED
+                                </div>
+                            </div>
+                            <div class="bg-slate-900/60 rounded-xl p-4 mb-4">
+                                <div class="text-xs text-slate-500 mb-1">Registered Vehicle</div>
+                                <div class="text-white font-semibold">2022 Toyota Camry LE</div>
+                                <div class="text-slate-400 text-xs mt-1">Plate: LAG-123-AA · Silver · VIN: 4T1BF1FK6CU021</div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-3 mb-4">
+                                <div class="bg-slate-900/60 rounded-xl p-3">
+                                    <div class="text-xs text-slate-500 mb-1">Owner</div>
+                                    <div class="text-white text-sm font-medium">John Adeyemi</div>
+                                </div>
+                                <div class="bg-slate-900/60 rounded-xl p-3">
+                                    <div class="text-xs text-slate-500 mb-1">Issued</div>
+                                    <div class="text-white text-sm font-medium">15 Jan 2026</div>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <div class="w-12 h-12 bg-white rounded-lg flex items-center justify-center flex-shrink-0">
+                                    <svg class="w-8 h-8 text-slate-900" viewBox="0 0 24 24" fill="currentColor"><path d="M3 3h7v7H3V3zm1 1v5h5V4H4zm1 1h3v3H5V5zm9-2h7v7h-7V3zm1 1v5h5V4h-5zm1 1h3v3h-3V5zM3 14h7v7H3v-7zm1 1v5h5v-5H4zm1 1h3v3H5v-3zm9 0h2v2h-2v-2zm3 0h2v2h-2v-2zm-3 3h2v2h-2v-2zm3 0h2v2h-2v-2z"/></svg>
+                                </div>
+                                <div class="text-right">
+                                    <div class="text-xs text-slate-400">Verified by</div>
+                                    <div class="text-blue-400 text-sm font-semibold">VerifyOwners</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="absolute -top-4 -right-4 bg-green-500 text-white text-xs font-bold px-3 py-1.5 rounded-full shadow-lg shadow-green-500/40 flex items-center gap-1.5 animate-bounce">
+                            <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>
+                            Ownership Confirmed!
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- ── SLIDE 3 · Electronics ───────────────────────────────────────────── --}}
+    <div class="hero-slide absolute inset-0 flex flex-col justify-center transition-opacity duration-700 opacity-0 pointer-events-none" data-index="2">
+        <div class="absolute top-1/4 -left-32 w-96 h-96 bg-purple-600/25 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="absolute bottom-1/3 -right-32 w-80 h-80 bg-violet-600/15 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-28 pb-32 w-full">
+            <div class="flex flex-col lg:flex-row items-center gap-12 lg:gap-16">
+                <div class="flex-1 text-center lg:text-left">
+                    <div class="inline-flex items-center gap-2 bg-purple-600/20 border border-purple-500/30 text-purple-300 text-xs font-semibold px-4 py-2 rounded-full mb-6">
+                        <span class="text-sm">📱</span> Electronics &amp; Device Protection
+                    </div>
+                    <h1 class="text-4xl sm:text-5xl lg:text-6xl font-black text-white leading-[1.1] tracking-tight mb-6">
+                        Register Devices.<br>
+                        <span class="text-transparent bg-clip-text bg-gradient-to-r from-purple-400 via-violet-400 to-fuchsia-400">
+                            Report Theft Fast.
+                        </span>
+                    </h1>
+                    <p class="text-lg text-slate-300 leading-relaxed mb-8 max-w-xl mx-auto lg:mx-0">
+                        IMEI-verified records for smartphones, laptops, tablets and more. Mark a device stolen instantly and lock out fraudulent buyers across the entire platform.
+                    </p>
+                    <div class="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start mb-10">
+                        <a href="{{ route('register') }}" class="bg-purple-600 hover:bg-purple-500 text-white font-bold px-8 py-4 rounded-xl text-base transition-all shadow-lg shadow-purple-600/40 hover:-translate-y-0.5">Register Device →</a>
+                        <a href="{{ route('how-it-works') }}" class="border border-slate-600 hover:border-slate-400 text-slate-300 hover:text-white font-semibold px-8 py-4 rounded-xl text-base transition-all">How It Works</a>
+                    </div>
+                    <div class="flex flex-wrap gap-4 justify-center lg:justify-start text-xs text-slate-400">
+                        @foreach(['🔒 Bank-grade encryption','✅ Government verified','🇳🇬 Made in Nigeria','⚡ Instant QR certificates'] as $b)
+                        <span>{{ $b }}</span>
+                        @endforeach
+                    </div>
+                </div>
+                <div class="flex-1 w-full max-w-md lg:max-w-none">
+                    <div class="relative">
+                        <div class="bg-slate-800/70 backdrop-blur-xl border border-slate-700/50 rounded-2xl p-6 shadow-2xl">
+                            <div class="flex items-center justify-between mb-5">
+                                <div>
+                                    <div class="text-xs text-slate-400 font-medium">Electronics Certificate</div>
+                                    <div class="font-bold text-white mt-0.5">ELC-7F3B2D09</div>
+                                </div>
+                                <div class="bg-purple-500/20 border border-purple-500/40 text-purple-400 text-xs font-bold px-3 py-1 rounded-full flex items-center gap-1.5">
+                                    <span class="w-1.5 h-1.5 bg-purple-400 rounded-full"></span> REGISTERED
+                                </div>
+                            </div>
+                            <div class="bg-slate-900/60 rounded-xl p-4 mb-4">
+                                <div class="text-xs text-slate-500 mb-1">Registered Device</div>
+                                <div class="text-white font-semibold">Apple iPhone 15 Pro Max</div>
+                                <div class="text-slate-400 text-xs mt-1">IMEI: 352938110369027 · Titanium · 256GB</div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-3 mb-4">
+                                <div class="bg-slate-900/60 rounded-xl p-3">
+                                    <div class="text-xs text-slate-500 mb-1">Owner</div>
+                                    <div class="text-white text-sm font-medium">Amina Lawal</div>
+                                </div>
+                                <div class="bg-slate-900/60 rounded-xl p-3">
+                                    <div class="text-xs text-slate-500 mb-1">Status</div>
+                                    <div class="text-purple-400 text-sm font-medium">Active · Safe</div>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <div class="w-12 h-12 bg-white rounded-lg flex items-center justify-center flex-shrink-0">
+                                    <svg class="w-8 h-8 text-slate-900" viewBox="0 0 24 24" fill="currentColor"><path d="M3 3h7v7H3V3zm1 1v5h5V4H4zm1 1h3v3H5V5zm9-2h7v7h-7V3zm1 1v5h5V4h-5zm1 1h3v3h-3V5zM3 14h7v7H3v-7zm1 1v5h5v-5H4zm1 1h3v3H5v-3zm9 0h2v2h-2v-2zm3 0h2v2h-2v-2zm-3 3h2v2h-2v-2zm3 0h2v2h-2v-2z"/></svg>
+                                </div>
+                                <div class="text-right">
+                                    <div class="text-xs text-slate-400">Verified by</div>
+                                    <div class="text-purple-400 text-sm font-semibold">VerifyOwners</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="absolute -top-4 -right-4 bg-purple-500 text-white text-xs font-bold px-3 py-1.5 rounded-full shadow-lg shadow-purple-500/40 flex items-center gap-1.5 animate-bounce">
+                            <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>
+                            IMEI Registered!
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- ── SLIDE 4 · Corporate / Business ─────────────────────────────────── --}}
+    <div class="hero-slide absolute inset-0 flex flex-col justify-center transition-opacity duration-700 opacity-0 pointer-events-none" data-index="3">
+        <div class="absolute top-1/4 -left-32 w-96 h-96 bg-amber-600/20 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="absolute bottom-1/3 -right-32 w-80 h-80 bg-orange-600/15 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-28 pb-32 w-full">
+            <div class="flex flex-col lg:flex-row items-center gap-12 lg:gap-16">
+                <div class="flex-1 text-center lg:text-left">
+                    <div class="inline-flex items-center gap-2 bg-amber-600/20 border border-amber-500/30 text-amber-300 text-xs font-semibold px-4 py-2 rounded-full mb-6">
+                        <span class="text-sm">🏢</span> Corporate &amp; Business Assets
+                    </div>
+                    <h1 class="text-4xl sm:text-5xl lg:text-6xl font-black text-white leading-[1.1] tracking-tight mb-6">
+                        Protect What Your<br>
+                        <span class="text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-orange-400 to-yellow-400">
+                            Business Built.
+                        </span>
+                    </h1>
+                    <p class="text-lg text-slate-300 leading-relaxed mb-8 max-w-xl mx-auto lg:mx-0">
+                        Full asset management for corporate fleets, heavy equipment, and company property — with multi-user access controls and a complete audit trail.
+                    </p>
+                    <div class="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start mb-10">
+                        <a href="{{ route('register') }}" class="bg-amber-600 hover:bg-amber-500 text-white font-bold px-8 py-4 rounded-xl text-base transition-all shadow-lg shadow-amber-600/40 hover:-translate-y-0.5">Start Protecting →</a>
+                        <a href="{{ route('how-it-works') }}" class="border border-slate-600 hover:border-slate-400 text-slate-300 hover:text-white font-semibold px-8 py-4 rounded-xl text-base transition-all">How It Works</a>
+                    </div>
+                    <div class="flex flex-wrap gap-4 justify-center lg:justify-start text-xs text-slate-400">
+                        @foreach(['🔒 Bank-grade encryption','✅ Government verified','🇳🇬 Made in Nigeria','⚡ Instant QR certificates'] as $b)
+                        <span>{{ $b }}</span>
+                        @endforeach
+                    </div>
+                </div>
+                <div class="flex-1 w-full max-w-md lg:max-w-none">
+                    <div class="relative">
+                        <div class="bg-slate-800/70 backdrop-blur-xl border border-slate-700/50 rounded-2xl p-6 shadow-2xl">
+                            <div class="flex items-center justify-between mb-5">
+                                <div>
+                                    <div class="text-xs text-slate-400 font-medium">Corporate Certificate</div>
+                                    <div class="font-bold text-white mt-0.5">CRP-B9E4A102</div>
+                                </div>
+                                <div class="bg-amber-500/20 border border-amber-500/40 text-amber-400 text-xs font-bold px-3 py-1 rounded-full flex items-center gap-1.5">
+                                    <span class="w-1.5 h-1.5 bg-amber-400 rounded-full"></span> VERIFIED
+                                </div>
+                            </div>
+                            <div class="bg-slate-900/60 rounded-xl p-4 mb-4">
+                                <div class="text-xs text-slate-500 mb-1">Corporate Asset</div>
+                                <div class="text-white font-semibold">CAT 320 Hydraulic Excavator</div>
+                                <div class="text-slate-400 text-xs mt-1">Serial: CAT0320EJHK01982 · Heavy Equipment</div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-3 mb-4">
+                                <div class="bg-slate-900/60 rounded-xl p-3">
+                                    <div class="text-xs text-slate-500 mb-1">Company</div>
+                                    <div class="text-white text-sm font-medium">BuildRight Ltd.</div>
+                                </div>
+                                <div class="bg-slate-900/60 rounded-xl p-3">
+                                    <div class="text-xs text-slate-500 mb-1">Fleet Size</div>
+                                    <div class="text-amber-400 text-sm font-medium">14 Assets</div>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <div class="w-12 h-12 bg-white rounded-lg flex items-center justify-center flex-shrink-0">
+                                    <svg class="w-8 h-8 text-slate-900" viewBox="0 0 24 24" fill="currentColor"><path d="M3 3h7v7H3V3zm1 1v5h5V4H4zm1 1h3v3H5V5zm9-2h7v7h-7V3zm1 1v5h5V4h-5zm1 1h3v3h-3V5zM3 14h7v7H3v-7zm1 1v5h5v-5H4zm1 1h3v3H5v-3zm9 0h2v2h-2v-2zm3 0h2v2h-2v-2zm-3 3h2v2h-2v-2zm3 0h2v2h-2v-2z"/></svg>
+                                </div>
+                                <div class="text-right">
+                                    <div class="text-xs text-slate-400">Verified by</div>
+                                    <div class="text-amber-400 text-sm font-semibold">VerifyOwners</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="absolute -top-4 -right-4 bg-amber-500 text-white text-xs font-bold px-3 py-1.5 rounded-full shadow-lg shadow-amber-500/40 flex items-center gap-1.5 animate-bounce">
+                            <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>
+                            Assets Secured!
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- ── Prev / Next arrows ──────────────────────────────────────────────── --}}
+    <button onclick="heroPrev()" aria-label="Previous slide"
+            class="absolute left-3 sm:left-5 top-1/2 -translate-y-1/2 z-30 w-10 h-10 bg-white/10 hover:bg-white/25 backdrop-blur-sm border border-white/20 rounded-full flex items-center justify-center text-white transition-all">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+    </button>
+    <button onclick="heroNext()" aria-label="Next slide"
+            class="absolute right-3 sm:right-5 top-1/2 -translate-y-1/2 z-30 w-10 h-10 bg-white/10 hover:bg-white/25 backdrop-blur-sm border border-white/20 rounded-full flex items-center justify-center text-white transition-all">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+    </button>
+
+    {{-- ── Dot navigation ─────────────────────────────────────────────────── --}}
+    <div class="absolute bottom-20 left-1/2 -translate-x-1/2 flex items-center gap-2.5 z-30" id="hero-dots">
+        <button onclick="heroGoTo(0)" data-dot="0" aria-label="Slide 1" class="hero-dot h-2 rounded-full bg-white w-6 transition-all duration-300"></button>
+        <button onclick="heroGoTo(1)" data-dot="1" aria-label="Slide 2" class="hero-dot h-2 rounded-full bg-white/30 w-2 transition-all duration-300"></button>
+        <button onclick="heroGoTo(2)" data-dot="2" aria-label="Slide 3" class="hero-dot h-2 rounded-full bg-white/30 w-2 transition-all duration-300"></button>
+        <button onclick="heroGoTo(3)" data-dot="3" aria-label="Slide 4" class="hero-dot h-2 rounded-full bg-white/30 w-2 transition-all duration-300"></button>
+    </div>
+
+    {{-- ── Stats bar ───────────────────────────────────────────────────────── --}}
+    <div class="absolute bottom-0 left-0 right-0 border-t border-slate-800 bg-slate-900/60 backdrop-blur-sm z-20">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 text-center">
+                @foreach([
+                    ['val'=>'50,000+','label'=>'Assets Registered'],
+                    ['val'=>'12,000+','label'=>'Verified Owners'],
+                    ['val'=>'36 States','label'=>'Coverage Across Nigeria'],
+                    ['val'=>'99.9%',  'label'=>'Platform Uptime'],
+                ] as $s)
+                <div>
+                    <div class="text-xl lg:text-2xl font-black text-white">{{ $s['val'] }}</div>
+                    <div class="text-slate-400 text-xs mt-0.5">{{ $s['label'] }}</div>
+                </div>
+                @endforeach
+            </div>
+        </div>
+    </div>
+
+    {{-- ── Slideshow script ────────────────────────────────────────────────── --}}
+    <script>
+    (function () {
+        var current = 0, total = 4, timer;
+
+        function show(idx) {
+            document.querySelectorAll('.hero-slide').forEach(function (s, i) {
+                if (i === idx) {
+                    s.classList.remove('opacity-0', 'pointer-events-none');
+                    s.classList.add('opacity-100');
+                } else {
+                    s.classList.remove('opacity-100');
+                    s.classList.add('opacity-0', 'pointer-events-none');
+                }
+            });
+            document.querySelectorAll('.hero-dot').forEach(function (d, i) {
+                if (i === idx) {
+                    d.classList.replace('w-2', 'w-6');
+                    d.classList.replace('bg-white/30', 'bg-white');
+                } else {
+                    d.classList.replace('w-6', 'w-2');
+                    d.classList.replace('bg-white', 'bg-white/30');
+                }
+            });
+            current = idx;
+        }
+
+        function tick() { show((current + 1) % total); }
+
+        function start() { timer = setInterval(tick, 6000); }
+        function stop()  { clearInterval(timer); }
+
+        window.heroGoTo = function (i) { stop(); show(i); start(); };
+        window.heroNext = function ()  { heroGoTo((current + 1) % total); };
+        window.heroPrev = function ()  { heroGoTo((current - 1 + total) % total); };
+
+        var el = document.getElementById('hero-section');
+        el.addEventListener('mouseenter', stop);
+        el.addEventListener('mouseleave', start);
+
+        // Swipe support
+        var sx = 0;
+        el.addEventListener('touchstart', function (e) { sx = e.touches[0].clientX; }, { passive: true });
+        el.addEventListener('touchend',   function (e) {
+            var dx = e.changedTouches[0].clientX - sx;
+            if (Math.abs(dx) > 50) { dx < 0 ? heroNext() : heroPrev(); }
+        }, { passive: true });
+
+        start();
+    })();
+    </script>
 </section>
 
 {{-- ══════════════════════════════════════════════════════════════════════════
