@@ -19,32 +19,32 @@
     <div class="hero-slide absolute inset-0 flex flex-col justify-center transition-opacity duration-700 opacity-100" data-index="0">
         <div class="absolute top-1/4 -left-32 w-96 h-96 bg-emerald-600/25 rounded-full blur-3xl pointer-events-none"></div>
         <div class="absolute bottom-1/3 -right-32 w-80 h-80 bg-teal-600/15 rounded-full blur-3xl pointer-events-none"></div>
-        <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-28 pb-32 w-full">
-            <div class="flex flex-col lg:flex-row items-center gap-12 lg:gap-16">
+        <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-20 lg:pt-28 pb-24 lg:pb-32 w-full">
+            <div class="flex flex-col lg:flex-row items-center gap-6 lg:gap-16">
                 <div class="flex-1 text-center lg:text-left">
-                    <div class="inline-flex items-center gap-2 bg-emerald-600/20 border border-emerald-500/30 text-emerald-300 text-xs font-semibold px-4 py-2 rounded-full mb-6">
+                    <div class="inline-flex items-center gap-2 bg-emerald-600/20 border border-emerald-500/30 text-emerald-300 text-xs font-semibold px-3 py-1.5 rounded-full mb-3 lg:mb-5">
                         <span class="text-sm">🏡</span> Land &amp; Property Verification
                     </div>
-                    <h1 class="text-4xl sm:text-5xl lg:text-6xl font-black text-white leading-[1.1] tracking-tight mb-6">
+                    <h1 class="text-3xl sm:text-4xl lg:text-6xl font-black text-white leading-[1.1] tracking-tight mb-3 lg:mb-6">
                         Prove Your<br>Land Title.
                         <span class="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 via-teal-400 to-cyan-400">
                             Own It Forever.
                         </span>
                     </h1>
-                    <p class="text-lg text-slate-300 leading-relaxed mb-8 max-w-xl mx-auto lg:mx-0">
+                    <p class="text-sm sm:text-base lg:text-lg text-slate-300 leading-relaxed mb-4 lg:mb-8 max-w-xl mx-auto lg:mx-0">
                         Register land titles, survey plans, and C-of-O. Create an unbreakable digital record of ownership that's instantly verifiable by anyone, anywhere.
                     </p>
-                    <div class="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start mb-10">
-                        <a href="{{ route('register') }}" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-8 py-4 rounded-xl text-base transition-all shadow-lg shadow-emerald-600/40 hover:-translate-y-0.5">Register Land Now →</a>
-                        <a href="{{ route('how-it-works') }}" class="border border-slate-600 hover:border-slate-400 text-slate-300 hover:text-white font-semibold px-8 py-4 rounded-xl text-base transition-all">How It Works</a>
+                    <div class="flex flex-col sm:flex-row gap-3 justify-center lg:justify-start mb-5 lg:mb-10">
+                        <a href="{{ route('register') }}" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-5 py-3 sm:px-8 sm:py-4 rounded-xl text-sm sm:text-base transition-all shadow-lg shadow-emerald-600/40 hover:-translate-y-0.5">Register Land Now →</a>
+                        <a href="{{ route('how-it-works') }}" class="border border-slate-600 hover:border-slate-400 text-slate-300 hover:text-white font-semibold px-5 py-3 sm:px-8 sm:py-4 rounded-xl text-sm sm:text-base transition-all">How It Works</a>
                     </div>
-                    <div class="flex flex-wrap gap-4 justify-center lg:justify-start text-xs text-slate-400">
+                    <div class="hidden sm:flex flex-wrap gap-3 justify-center lg:justify-start text-xs text-slate-400">
                         @foreach(['🔒 Bank-grade encryption','✅ Government verified','🇳🇬 Made in Nigeria','⚡ Instant QR certificates'] as $b)
                         <span>{{ $b }}</span>
                         @endforeach
                     </div>
                 </div>
-                <div class="flex-1 w-full max-w-md lg:max-w-none">
+                <div class="hidden md:block flex-1 w-full max-w-md lg:max-w-none">
                     <div class="relative">
                         <div class="bg-slate-800/70 backdrop-blur-xl border border-slate-700/50 rounded-2xl p-6 shadow-2xl">
                             <div class="flex items-center justify-between mb-5">
@@ -95,32 +95,32 @@
     <div class="hero-slide absolute inset-0 flex flex-col justify-center transition-opacity duration-700 opacity-0 pointer-events-none" data-index="1">
         <div class="absolute top-1/4 -left-32 w-96 h-96 bg-blue-600/30 rounded-full blur-3xl pointer-events-none"></div>
         <div class="absolute bottom-1/3 -right-32 w-96 h-96 bg-indigo-600/20 rounded-full blur-3xl pointer-events-none"></div>
-        <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-28 pb-32 w-full">
-            <div class="flex flex-col lg:flex-row items-center gap-12 lg:gap-16">
+        <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-20 lg:pt-28 pb-24 lg:pb-32 w-full">
+            <div class="flex flex-col lg:flex-row items-center gap-6 lg:gap-16">
                 <div class="flex-1 text-center lg:text-left">
-                    <div class="inline-flex items-center gap-2 bg-blue-600/20 border border-blue-500/30 text-blue-300 text-xs font-semibold px-4 py-2 rounded-full mb-6">
+                    <div class="inline-flex items-center gap-2 bg-blue-600/20 border border-blue-500/30 text-blue-300 text-xs font-semibold px-3 py-1.5 rounded-full mb-3 lg:mb-5">
                         <span class="text-sm">🚗</span> Vehicle Ownership Verification
                     </div>
-                    <h1 class="text-4xl sm:text-5xl lg:text-6xl font-black text-white leading-[1.1] tracking-tight mb-6">
+                    <h1 class="text-3xl sm:text-4xl lg:text-6xl font-black text-white leading-[1.1] tracking-tight mb-3 lg:mb-6">
                         Stop Auto Fraud.<br>
                         <span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-cyan-400 to-sky-400">
                             Verify Instantly.
                         </span>
                     </h1>
-                    <p class="text-lg text-slate-300 leading-relaxed mb-8 max-w-xl mx-auto lg:mx-0">
+                    <p class="text-sm sm:text-base lg:text-lg text-slate-300 leading-relaxed mb-4 lg:mb-8 max-w-xl mx-auto lg:mx-0">
                         Verify cars, trucks, and motorcycles by plate number, VIN, and engine number. Enable theft alerts and confirm any vehicle's ownership history in seconds.
                     </p>
-                    <div class="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start mb-10">
-                        <a href="{{ route('register') }}" class="bg-blue-600 hover:bg-blue-500 text-white font-bold px-8 py-4 rounded-xl text-base transition-all shadow-lg shadow-blue-600/40 hover:-translate-y-0.5">Register Vehicle →</a>
-                        <a href="{{ route('how-it-works') }}" class="border border-slate-600 hover:border-slate-400 text-slate-300 hover:text-white font-semibold px-8 py-4 rounded-xl text-base transition-all">How It Works</a>
+                    <div class="flex flex-col sm:flex-row gap-3 justify-center lg:justify-start mb-5 lg:mb-10">
+                        <a href="{{ route('register') }}" class="bg-blue-600 hover:bg-blue-500 text-white font-bold px-5 py-3 sm:px-8 sm:py-4 rounded-xl text-sm sm:text-base transition-all shadow-lg shadow-blue-600/40 hover:-translate-y-0.5">Register Vehicle →</a>
+                        <a href="{{ route('how-it-works') }}" class="border border-slate-600 hover:border-slate-400 text-slate-300 hover:text-white font-semibold px-5 py-3 sm:px-8 sm:py-4 rounded-xl text-sm sm:text-base transition-all">How It Works</a>
                     </div>
-                    <div class="flex flex-wrap gap-4 justify-center lg:justify-start text-xs text-slate-400">
+                    <div class="hidden sm:flex flex-wrap gap-3 justify-center lg:justify-start text-xs text-slate-400">
                         @foreach(['🔒 Bank-grade encryption','✅ Government verified','🇳🇬 Made in Nigeria','⚡ Instant QR certificates'] as $b)
                         <span>{{ $b }}</span>
                         @endforeach
                     </div>
                 </div>
-                <div class="flex-1 w-full max-w-md lg:max-w-none">
+                <div class="hidden md:block flex-1 w-full max-w-md lg:max-w-none">
                     <div class="relative">
                         <div class="bg-slate-800/70 backdrop-blur-xl border border-slate-700/50 rounded-2xl p-6 shadow-2xl">
                             <div class="flex items-center justify-between mb-5">
@@ -171,32 +171,32 @@
     <div class="hero-slide absolute inset-0 flex flex-col justify-center transition-opacity duration-700 opacity-0 pointer-events-none" data-index="2">
         <div class="absolute top-1/4 -left-32 w-96 h-96 bg-purple-600/25 rounded-full blur-3xl pointer-events-none"></div>
         <div class="absolute bottom-1/3 -right-32 w-80 h-80 bg-violet-600/15 rounded-full blur-3xl pointer-events-none"></div>
-        <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-28 pb-32 w-full">
-            <div class="flex flex-col lg:flex-row items-center gap-12 lg:gap-16">
+        <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-20 lg:pt-28 pb-24 lg:pb-32 w-full">
+            <div class="flex flex-col lg:flex-row items-center gap-6 lg:gap-16">
                 <div class="flex-1 text-center lg:text-left">
-                    <div class="inline-flex items-center gap-2 bg-purple-600/20 border border-purple-500/30 text-purple-300 text-xs font-semibold px-4 py-2 rounded-full mb-6">
+                    <div class="inline-flex items-center gap-2 bg-purple-600/20 border border-purple-500/30 text-purple-300 text-xs font-semibold px-3 py-1.5 rounded-full mb-3 lg:mb-5">
                         <span class="text-sm">📱</span> Electronics &amp; Device Protection
                     </div>
-                    <h1 class="text-4xl sm:text-5xl lg:text-6xl font-black text-white leading-[1.1] tracking-tight mb-6">
+                    <h1 class="text-3xl sm:text-4xl lg:text-6xl font-black text-white leading-[1.1] tracking-tight mb-3 lg:mb-6">
                         Register Devices.<br>
                         <span class="text-transparent bg-clip-text bg-gradient-to-r from-purple-400 via-violet-400 to-fuchsia-400">
                             Report Theft Fast.
                         </span>
                     </h1>
-                    <p class="text-lg text-slate-300 leading-relaxed mb-8 max-w-xl mx-auto lg:mx-0">
+                    <p class="text-sm sm:text-base lg:text-lg text-slate-300 leading-relaxed mb-4 lg:mb-8 max-w-xl mx-auto lg:mx-0">
                         IMEI-verified records for smartphones, laptops, tablets and more. Mark a device stolen instantly and lock out fraudulent buyers across the entire platform.
                     </p>
-                    <div class="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start mb-10">
-                        <a href="{{ route('register') }}" class="bg-purple-600 hover:bg-purple-500 text-white font-bold px-8 py-4 rounded-xl text-base transition-all shadow-lg shadow-purple-600/40 hover:-translate-y-0.5">Register Device →</a>
-                        <a href="{{ route('how-it-works') }}" class="border border-slate-600 hover:border-slate-400 text-slate-300 hover:text-white font-semibold px-8 py-4 rounded-xl text-base transition-all">How It Works</a>
+                    <div class="flex flex-col sm:flex-row gap-3 justify-center lg:justify-start mb-5 lg:mb-10">
+                        <a href="{{ route('register') }}" class="bg-purple-600 hover:bg-purple-500 text-white font-bold px-5 py-3 sm:px-8 sm:py-4 rounded-xl text-sm sm:text-base transition-all shadow-lg shadow-purple-600/40 hover:-translate-y-0.5">Register Device →</a>
+                        <a href="{{ route('how-it-works') }}" class="border border-slate-600 hover:border-slate-400 text-slate-300 hover:text-white font-semibold px-5 py-3 sm:px-8 sm:py-4 rounded-xl text-sm sm:text-base transition-all">How It Works</a>
                     </div>
-                    <div class="flex flex-wrap gap-4 justify-center lg:justify-start text-xs text-slate-400">
+                    <div class="hidden sm:flex flex-wrap gap-3 justify-center lg:justify-start text-xs text-slate-400">
                         @foreach(['🔒 Bank-grade encryption','✅ Government verified','🇳🇬 Made in Nigeria','⚡ Instant QR certificates'] as $b)
                         <span>{{ $b }}</span>
                         @endforeach
                     </div>
                 </div>
-                <div class="flex-1 w-full max-w-md lg:max-w-none">
+                <div class="hidden md:block flex-1 w-full max-w-md lg:max-w-none">
                     <div class="relative">
                         <div class="bg-slate-800/70 backdrop-blur-xl border border-slate-700/50 rounded-2xl p-6 shadow-2xl">
                             <div class="flex items-center justify-between mb-5">
@@ -247,32 +247,32 @@
     <div class="hero-slide absolute inset-0 flex flex-col justify-center transition-opacity duration-700 opacity-0 pointer-events-none" data-index="3">
         <div class="absolute top-1/4 -left-32 w-96 h-96 bg-amber-600/20 rounded-full blur-3xl pointer-events-none"></div>
         <div class="absolute bottom-1/3 -right-32 w-80 h-80 bg-orange-600/15 rounded-full blur-3xl pointer-events-none"></div>
-        <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-28 pb-32 w-full">
-            <div class="flex flex-col lg:flex-row items-center gap-12 lg:gap-16">
+        <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-20 lg:pt-28 pb-24 lg:pb-32 w-full">
+            <div class="flex flex-col lg:flex-row items-center gap-6 lg:gap-16">
                 <div class="flex-1 text-center lg:text-left">
-                    <div class="inline-flex items-center gap-2 bg-amber-600/20 border border-amber-500/30 text-amber-300 text-xs font-semibold px-4 py-2 rounded-full mb-6">
+                    <div class="inline-flex items-center gap-2 bg-amber-600/20 border border-amber-500/30 text-amber-300 text-xs font-semibold px-3 py-1.5 rounded-full mb-3 lg:mb-5">
                         <span class="text-sm">🏢</span> Corporate &amp; Business Assets
                     </div>
-                    <h1 class="text-4xl sm:text-5xl lg:text-6xl font-black text-white leading-[1.1] tracking-tight mb-6">
+                    <h1 class="text-3xl sm:text-4xl lg:text-6xl font-black text-white leading-[1.1] tracking-tight mb-3 lg:mb-6">
                         Protect What Your<br>
                         <span class="text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-orange-400 to-yellow-400">
                             Business Built.
                         </span>
                     </h1>
-                    <p class="text-lg text-slate-300 leading-relaxed mb-8 max-w-xl mx-auto lg:mx-0">
+                    <p class="text-sm sm:text-base lg:text-lg text-slate-300 leading-relaxed mb-4 lg:mb-8 max-w-xl mx-auto lg:mx-0">
                         Full asset management for corporate fleets, heavy equipment, and company property — with multi-user access controls and a complete audit trail.
                     </p>
-                    <div class="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start mb-10">
-                        <a href="{{ route('register') }}" class="bg-amber-600 hover:bg-amber-500 text-white font-bold px-8 py-4 rounded-xl text-base transition-all shadow-lg shadow-amber-600/40 hover:-translate-y-0.5">Start Protecting →</a>
-                        <a href="{{ route('how-it-works') }}" class="border border-slate-600 hover:border-slate-400 text-slate-300 hover:text-white font-semibold px-8 py-4 rounded-xl text-base transition-all">How It Works</a>
+                    <div class="flex flex-col sm:flex-row gap-3 justify-center lg:justify-start mb-5 lg:mb-10">
+                        <a href="{{ route('register') }}" class="bg-amber-600 hover:bg-amber-500 text-white font-bold px-5 py-3 sm:px-8 sm:py-4 rounded-xl text-sm sm:text-base transition-all shadow-lg shadow-amber-600/40 hover:-translate-y-0.5">Start Protecting →</a>
+                        <a href="{{ route('how-it-works') }}" class="border border-slate-600 hover:border-slate-400 text-slate-300 hover:text-white font-semibold px-5 py-3 sm:px-8 sm:py-4 rounded-xl text-sm sm:text-base transition-all">How It Works</a>
                     </div>
-                    <div class="flex flex-wrap gap-4 justify-center lg:justify-start text-xs text-slate-400">
+                    <div class="hidden sm:flex flex-wrap gap-3 justify-center lg:justify-start text-xs text-slate-400">
                         @foreach(['🔒 Bank-grade encryption','✅ Government verified','🇳🇬 Made in Nigeria','⚡ Instant QR certificates'] as $b)
                         <span>{{ $b }}</span>
                         @endforeach
                     </div>
                 </div>
-                <div class="flex-1 w-full max-w-md lg:max-w-none">
+                <div class="hidden md:block flex-1 w-full max-w-md lg:max-w-none">
                     <div class="relative">
                         <div class="bg-slate-800/70 backdrop-blur-xl border border-slate-700/50 rounded-2xl p-6 shadow-2xl">
                             <div class="flex items-center justify-between mb-5">
@@ -330,7 +330,7 @@
     </button>
 
     {{-- ── Dot navigation ─────────────────────────────────────────────────── --}}
-    <div class="absolute bottom-20 left-1/2 -translate-x-1/2 flex items-center gap-2.5 z-30" id="hero-dots">
+    <div class="absolute bottom-[60px] sm:bottom-[68px] left-1/2 -translate-x-1/2 flex items-center gap-2.5 z-30" id="hero-dots">
         <button onclick="heroGoTo(0)" data-dot="0" aria-label="Slide 1" class="hero-dot h-2 rounded-full bg-white w-6 transition-all duration-300"></button>
         <button onclick="heroGoTo(1)" data-dot="1" aria-label="Slide 2" class="hero-dot h-2 rounded-full bg-white/30 w-2 transition-all duration-300"></button>
         <button onclick="heroGoTo(2)" data-dot="2" aria-label="Slide 3" class="hero-dot h-2 rounded-full bg-white/30 w-2 transition-all duration-300"></button>
@@ -620,17 +620,17 @@
         <p class="text-blue-200 text-lg mb-8">Join over 12,000 Nigerians who trust VerifyOwners to protect what they own.</p>
         <div class="flex flex-col sm:flex-row gap-4 justify-center">
             <a href="{{ route('register') }}"
-               class="bg-white text-blue-700 hover:bg-blue-50 font-bold px-8 py-4 rounded-xl text-base transition-all shadow-lg">
+               class="bg-white text-blue-700 hover:bg-blue-50 font-bold px-5 py-3 sm:px-8 sm:py-4 rounded-xl text-sm sm:text-base transition-all shadow-lg">
                 Create Free Account
             </a>
             @auth
             <a href="{{ route('certificates.access.search') }}"
-               class="border border-white/40 text-white hover:bg-white/10 font-semibold px-8 py-4 rounded-xl text-base transition-all">
+               class="border border-white/40 text-white hover:bg-white/10 font-semibold px-5 py-3 sm:px-8 sm:py-4 rounded-xl text-sm sm:text-base transition-all">
                 Search Certificates
             </a>
             @else
             <a href="{{ route('login') }}"
-               class="border border-white/40 text-white hover:bg-white/10 font-semibold px-8 py-4 rounded-xl text-base transition-all">
+               class="border border-white/40 text-white hover:bg-white/10 font-semibold px-5 py-3 sm:px-8 sm:py-4 rounded-xl text-sm sm:text-base transition-all">
                 Verify a Certificate
             </a>
             @endauth
