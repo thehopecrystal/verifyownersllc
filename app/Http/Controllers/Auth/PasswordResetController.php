@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -50,11 +51,15 @@ class PasswordResetController extends Controller
                     'remember_token' => Str::random(60),
                 ])->save();
                 event(new PasswordReset($user));
+                AuditLog::record('password_reset', "Password reset completed for {$user->email}");
             }
         );
 
-        return $status === Password::PasswordReset
-            ? redirect()->route('login')->with('success', 'Password reset successfully! Please log in.')
-            : back()->withErrors(['email' => __($status)]);
+        if ($status !== Password::PasswordReset) {
+            AuditLog::record('password_reset_failed', "Password reset failed for {$request->email}");
+            return back()->withErrors(['email' => __($status)]);
+        }
+
+        return redirect()->route('login')->with('success', 'Password reset successfully! Please log in.');
     }
 }

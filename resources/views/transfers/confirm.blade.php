@@ -79,22 +79,52 @@
             </div>
             @endif
 
-            {{-- Confirmation form (POST with CSRF) --}}
-            <form method="POST" action="{{ route('transfers.confirm.post', $token) }}">
-                @csrf
-                <div class="flex items-start gap-2 mb-4">
-                    <input type="checkbox" id="agree" required
-                           class="w-4 h-4 text-blue-600 rounded border-gray-300 mt-0.5 flex-shrink-0">
-                    <label for="agree" class="text-sm text-gray-600">
-                        I confirm that I am <strong>{{ $transfer->new_owner_name }}</strong>, I have reviewed all details above,
-                        and I consent to receive ownership of this asset.
-                    </label>
+            @auth
+                @if(strtolower(auth()->user()->email) === strtolower($transfer->new_owner_email))
+                {{-- Correct user — show confirm form --}}
+                <form method="POST" action="{{ route('transfers.confirm.post', $token) }}">
+                    @csrf
+                    <div class="flex items-start gap-2 mb-4">
+                        <input type="checkbox" id="agree" required
+                               class="w-4 h-4 text-blue-600 rounded border-gray-300 mt-0.5 flex-shrink-0">
+                        <label for="agree" class="text-sm text-gray-600">
+                            I confirm that I am <strong>{{ $transfer->new_owner_name }}</strong>, I have reviewed all details above,
+                            and I consent to receive ownership of this asset.
+                        </label>
+                    </div>
+                    <button type="submit"
+                            class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded-xl text-sm transition-colors">
+                        ✓ Confirm & Accept Transfer
+                    </button>
+                </form>
+                @else
+                {{-- Wrong account logged in --}}
+                <div class="bg-red-50 border border-red-200 rounded-xl p-4 text-sm text-red-800">
+                    <p class="font-semibold mb-1">Wrong account</p>
+                    <p>You are logged in as <strong>{{ auth()->user()->email }}</strong>, but this transfer was sent to <strong>{{ $transfer->new_owner_email }}</strong>. Please log out and sign in with the correct account.</p>
                 </div>
-                <button type="submit"
-                        class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded-xl text-sm transition-colors">
-                    ✓ Confirm & Accept Transfer
-                </button>
-            </form>
+                <a href="{{ route('logout') }}"
+                   onclick="event.preventDefault(); document.getElementById('logout-form').submit();"
+                   class="mt-3 block w-full text-center bg-gray-700 hover:bg-gray-800 text-white font-semibold py-2.5 rounded-xl text-sm transition-colors">
+                    Switch Account
+                </a>
+                <form id="logout-form" action="{{ route('logout') }}" method="POST" class="hidden">@csrf</form>
+                @endif
+            @else
+                {{-- Not logged in — must sign in first --}}
+                <div class="bg-blue-50 border border-blue-200 rounded-xl p-4 text-sm text-blue-800 mb-4">
+                    <p class="font-semibold mb-1">Sign in required</p>
+                    <p>You must be signed in as <strong>{{ $transfer->new_owner_email }}</strong> to accept this transfer.</p>
+                </div>
+                <a href="{{ route('login') }}?redirect={{ urlencode(request()->fullUrl()) }}"
+                   class="block w-full text-center bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl text-sm transition-colors">
+                    Sign In to Continue
+                </a>
+                <p class="text-center text-xs text-gray-500 mt-2">
+                    Don't have an account?
+                    <a href="{{ route('register') }}" class="text-blue-600 hover:underline">Create one first</a>
+                </p>
+            @endauth
 
             <p class="text-center text-xs text-gray-400">
                 If you did not request this transfer, ignore this page and contact

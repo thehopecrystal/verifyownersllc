@@ -47,7 +47,7 @@ class Asset extends Model
             'corporate' => 'CRP',
             default => 'AST',
         };
-        return $prefix . '-' . strtoupper(substr(uniqid(), -8));
+        return $prefix . '-' . strtoupper(bin2hex(random_bytes(4)));
     }
 
     public function getStatusColorAttribute(): string

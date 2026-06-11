@@ -357,15 +357,15 @@ Chart.defaults.color = '#6b7280';
 new Chart(document.getElementById('verTrendChart'), {
   type: 'line',
   data: {
-    labels: {!! $monthlyLabels->toJson() !!},
+    labels: {!! json_encode($monthlyLabels, JSON_HEX_TAG | JSON_HEX_AMP) !!},
     datasets: [
-      { label: 'Submitted', data: {!! collect($monthly)->pluck('submitted')->toJson() !!},
+      { label: 'Submitted', data: {!! json_encode(collect($monthly)->pluck('submitted'), JSON_HEX_TAG | JSON_HEX_AMP) !!},
         borderColor:'#3b82f6', backgroundColor:'rgba(59,130,246,0.07)', tension:0.4, fill:true,
         pointBackgroundColor:'#3b82f6', pointRadius:4, pointHoverRadius:6 },
-      { label: 'Approved',  data: {!! collect($monthly)->pluck('approved')->toJson() !!},
+      { label: 'Approved',  data: {!! json_encode(collect($monthly)->pluck('approved'), JSON_HEX_TAG | JSON_HEX_AMP) !!},
         borderColor:'#10b981', backgroundColor:'rgba(16,185,129,0.07)', tension:0.4, fill:true,
         pointBackgroundColor:'#10b981', pointRadius:4, pointHoverRadius:6 },
-      { label: 'Rejected',  data: {!! collect($monthly)->pluck('rejected')->toJson() !!},
+      { label: 'Rejected',  data: {!! json_encode(collect($monthly)->pluck('rejected'), JSON_HEX_TAG | JSON_HEX_AMP) !!},
         borderColor:'#f87171', backgroundColor:'rgba(248,113,113,0.07)', tension:0.4, fill:true,
         pointBackgroundColor:'#f87171', pointRadius:4, pointHoverRadius:6 },
     ]
@@ -391,8 +391,8 @@ $dColors = array_map(fn($k) => $assetTypeColors[$k] ?? '#94a3b8', $dKeys);
 new Chart(document.getElementById('assetTypeChart'), {
   type: 'doughnut',
   data: {
-    labels: {!! json_encode($dLabels) !!},
-    datasets:[{ data:{!! json_encode($dVals) !!}, backgroundColor:{!! json_encode($dColors) !!},
+    labels: {!! json_encode($dLabels, JSON_HEX_TAG | JSON_HEX_AMP) !!},
+    datasets:[{ data:{!! json_encode($dVals, JSON_HEX_TAG | JSON_HEX_AMP) !!}, backgroundColor:{!! json_encode($dColors, JSON_HEX_TAG | JSON_HEX_AMP) !!},
       borderWidth:2, borderColor:'#fff', hoverOffset:4 }]
   },
   options:{ cutout:'72%', responsive:true,
@@ -413,8 +413,8 @@ $vsColors = array_map(fn($k) => $verStatusColors[$k] ?? '#94a3b8', $vsKeys);
 new Chart(document.getElementById('verStatusChart'), {
   type: 'bar',
   data: {
-    labels: {!! json_encode($vsLabels) !!},
-    datasets:[{ data:{!! json_encode($vsVals) !!}, backgroundColor:{!! json_encode($vsColors) !!},
+    labels: {!! json_encode($vsLabels, JSON_HEX_TAG | JSON_HEX_AMP) !!},
+    datasets:[{ data:{!! json_encode($vsVals, JSON_HEX_TAG | JSON_HEX_AMP) !!}, backgroundColor:{!! json_encode($vsColors, JSON_HEX_TAG | JSON_HEX_AMP) !!},
       borderRadius:5, borderSkipped:false }]
   },
   options:{
@@ -438,8 +438,8 @@ $spLabels = array_map(fn($k) => $stageLabels[$k] ?? ucfirst(str_replace('_',' ',
 new Chart(document.getElementById('stageChart'), {
   type: 'bar',
   data: {
-    labels: {!! json_encode($spLabels) !!},
-    datasets:[{ data:{!! json_encode($spVals) !!},
+    labels: {!! json_encode($spLabels, JSON_HEX_TAG | JSON_HEX_AMP) !!},
+    datasets:[{ data:{!! json_encode($spVals, JSON_HEX_TAG | JSON_HEX_AMP) !!},
       backgroundColor:'rgba(99,102,241,0.8)', borderRadius:5, borderSkipped:false }]
   },
   options:{
@@ -457,8 +457,8 @@ new Chart(document.getElementById('stageChart'), {
 new Chart(document.getElementById('usersChart'), {
   type: 'bar',
   data: {
-    labels: {!! $monthlyLabels->toJson() !!},
-    datasets:[{ label:'New Users', data:{!! json_encode($monthlyUsers) !!},
+    labels: {!! json_encode($monthlyLabels, JSON_HEX_TAG | JSON_HEX_AMP) !!},
+    datasets:[{ label:'New Users', data:{!! json_encode($monthlyUsers, JSON_HEX_TAG | JSON_HEX_AMP) !!},
       backgroundColor:'rgba(16,185,129,0.75)', borderRadius:6, borderSkipped:false }]
   },
   options:{

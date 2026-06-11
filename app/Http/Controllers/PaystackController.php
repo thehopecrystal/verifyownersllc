@@ -122,12 +122,11 @@ class PaystackController extends Controller
         $validated = $request->validate([
             'amount'      => ['required', 'numeric', 'min:1'],
             'description' => ['required', 'string', 'max:255'],
-            'email'       => ['sometimes', 'email'],
             'metadata'    => ['sometimes', 'array'],
         ]);
 
-        $user      = auth()->user();
-        $email     = $validated['email'] ?? $user->email;
+        $user  = auth()->user();
+        $email = $user->email;
         $reference = 'VO-' . strtoupper(Str::random(12));
         $amountKobo = (int) bcmul((string) $validated['amount'], '100');
 
@@ -188,6 +187,11 @@ class PaystackController extends Controller
         if (!$payment) {
             return response()->json(['message' => 'Payment record not found.'], 404);
         }
+
+        abort_unless(
+            $payment->user_id === auth()->id() || auth()->user()->isAdmin(),
+            403
+        );
 
         $gatewayStatus = match ($status) {
             'success' => 'success',

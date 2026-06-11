@@ -135,24 +135,32 @@ class OwnershipTransferController extends Controller
         return view('transfers.confirm', compact('transfer', 'token'));
     }
 
-    /** POST: actually confirm the transfer (CSRF-protected) */
+    /** POST: actually confirm the transfer (CSRF-protected, auth required) */
     public function confirm(string $token): RedirectResponse
     {
         $transfer = OwnershipTransferRequest::where('confirmation_token', $token)
             ->where('status', 'pending_confirmation')
-            ->where('created_at', '>=', now()->subHours(72))  // tokens expire after 72 hours
+            ->where('created_at', '>=', now()->subHours(72))
             ->firstOrFail();
+
+        // Only the intended new owner (matched by email) may confirm
+        abort_unless(
+            strtolower(auth()->user()->email) === strtolower($transfer->new_owner_email),
+            403,
+            'You are not authorised to confirm this transfer.'
+        );
 
         $transfer->update([
             'status'                 => 'new_owner_confirmed',
+            'new_owner_id'           => auth()->id(),
             'new_owner_confirmed_at' => now(),
-            'confirmation_token'     => null,                  // consume token so it can't be replayed
+            'confirmation_token'     => null,
         ]);
 
         AuditLog::record('transfer_confirmed', "New owner confirmed transfer: {$transfer->reference}", $transfer);
 
-        return redirect()->route('login')
-            ->with('success', 'Transfer confirmed! The request is now under admin review.');
+        return redirect()->route('transfers.show', $transfer)
+            ->with('success', 'Transfer confirmed. The request is now under admin review.');
     }
 
     public function cancel(OwnershipTransferRequest $transfer): RedirectResponse

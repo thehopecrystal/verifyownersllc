@@ -10,6 +10,7 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Password;
 use Illuminate\View\View;
 
 class TransferController extends Controller
@@ -53,8 +54,11 @@ class TransferController extends Controller
                     'name'     => $transfer->new_owner_name,
                     'email'    => $transfer->new_owner_email,
                     'phone'    => $transfer->new_owner_phone,
-                    'password' => \Illuminate\Support\Facades\Hash::make(\Illuminate\Support\Str::random(16)),
+                    'password' => \Illuminate\Support\Facades\Hash::make(\Illuminate\Support\Str::random(32)),
                 ]);
+                // Send password-setup email so new owner can access their account
+                Password::sendResetLink(['email' => $newOwner->email]);
+                AuditLog::record('user_created_on_transfer', "Account created for new owner {$newOwner->email} during transfer approval");
             }
 
             $asset       = $transfer->asset;

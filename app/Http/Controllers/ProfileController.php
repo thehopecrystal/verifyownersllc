@@ -26,7 +26,7 @@ class ProfileController extends Controller
             'phone'    => ['nullable', 'string', 'max:20'],
             'address'  => ['nullable', 'string', 'max:500'],
             'state'    => ['nullable', 'string', 'max:100'],
-            'avatar'   => ['nullable', 'image', 'max:2048'],
+            'avatar'   => ['nullable', 'image', 'max:2048', 'mimes:jpg,jpeg,png,gif,webp'],
         ]);
 
         $data = $request->only(['name', 'username', 'phone', 'address', 'state']);

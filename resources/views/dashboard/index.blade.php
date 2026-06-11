@@ -270,12 +270,12 @@ $monthlyVerified = collect($monthly)->pluck('verified');
 new Chart(document.getElementById('activityChart'), {
   type: 'line',
   data: {
-    labels: {!! $monthlyLabels->toJson() !!},
+    labels: {!! json_encode($monthlyLabels, JSON_HEX_TAG | JSON_HEX_AMP) !!},
     datasets: [
-      { label: 'Registered', data: {!! $monthlyAssets->toJson() !!},
+      { label: 'Registered', data: {!! json_encode($monthlyAssets, JSON_HEX_TAG | JSON_HEX_AMP) !!},
         borderColor: '#3b82f6', backgroundColor: 'rgba(59,130,246,0.08)',
         tension: 0.4, fill: true, pointBackgroundColor: '#3b82f6', pointRadius: 4, pointHoverRadius: 6 },
-      { label: 'Verified',   data: {!! $monthlyVerified->toJson() !!},
+      { label: 'Verified',   data: {!! json_encode($monthlyVerified, JSON_HEX_TAG | JSON_HEX_AMP) !!},
         borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,0.08)',
         tension: 0.4, fill: true, pointBackgroundColor: '#10b981', pointRadius: 4, pointHoverRadius: 6 }
     ]
@@ -301,8 +301,8 @@ $doughnutColors = array_map(fn($k) => $typeColors[$k] ?? '#94a3b8', $typeKeys);
 new Chart(document.getElementById('typeChart'), {
   type: 'doughnut',
   data: {
-    labels: {!! json_encode($doughnutLabels) !!},
-    datasets: [{ data: {!! json_encode($typeValues) !!}, backgroundColor: {!! json_encode($doughnutColors) !!},
+    labels: {!! json_encode($doughnutLabels, JSON_HEX_TAG | JSON_HEX_AMP) !!},
+    datasets: [{ data: {!! json_encode($typeValues, JSON_HEX_TAG | JSON_HEX_AMP) !!}, backgroundColor: {!! json_encode($doughnutColors, JSON_HEX_TAG | JSON_HEX_AMP) !!},
       borderWidth: 2, borderColor: '#fff', hoverOffset: 4 }]
   },
   options: {
@@ -326,9 +326,9 @@ $barColors    = array_map(fn($k) => $statusColors[$k] ?? '#94a3b8', $statusKeys)
 new Chart(document.getElementById('statusChart'), {
   type: 'bar',
   data: {
-    labels: {!! json_encode($barLabels) !!},
-    datasets: [{ label: 'Assets', data: {!! json_encode($statusValues) !!},
-      backgroundColor: {!! json_encode($barColors) !!}, borderRadius: 6, borderSkipped: false }]
+    labels: {!! json_encode($barLabels, JSON_HEX_TAG | JSON_HEX_AMP) !!},
+    datasets: [{ label: 'Assets', data: {!! json_encode($statusValues, JSON_HEX_TAG | JSON_HEX_AMP) !!},
+      backgroundColor: {!! json_encode($barColors, JSON_HEX_TAG | JSON_HEX_AMP) !!}, borderRadius: 6, borderSkipped: false }]
   },
   options: {
     responsive: true, maintainAspectRatio: false, indexAxis: 'y',

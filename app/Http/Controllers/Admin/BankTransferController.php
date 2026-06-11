@@ -30,6 +30,8 @@ class BankTransferController extends Controller
 
     public function proof(Payment $payment): Response
     {
+        abort_unless($payment->gateway === 'bank_transfer', 404);
+
         $resp = $payment->gateway_response ?? [];
         $path = $resp['proof_path'] ?? null;
 

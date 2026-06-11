@@ -31,7 +31,17 @@ class KycController extends Controller
 
         $user     = auth()->user();
         $uploaded = $request->file('file');
-        $path     = $uploaded->store("kyc/{$user->id}", 'local');
+
+        $allowedMimes = ['application/pdf', 'image/jpeg', 'image/png'];
+        $finfo        = finfo_open(FILEINFO_MIME_TYPE);
+        $actualMime   = finfo_file($finfo, $uploaded->getRealPath());
+        finfo_close($finfo);
+
+        if (!in_array($actualMime, $allowedMimes, true)) {
+            return back()->withErrors(['file' => 'File content does not match an allowed type. Detected: ' . $actualMime]);
+        }
+
+        $path = $uploaded->store("kyc/{$user->id}", 'local');
 
         KycDocument::create([
             'user_id'       => $user->id,

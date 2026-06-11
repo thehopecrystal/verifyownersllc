@@ -18,6 +18,11 @@ class AgentController extends Controller
     public function dashboard(): View
     {
         $agent = auth()->user();
+        abort_unless(
+            $agent->role === 'agent' || $agent->isAdmin() || in_array('agent', $agent->sub_roles ?? []),
+            403,
+            'Agent portal access requires an agent account.'
+        );
 
         $clientIds = AgentClient::where('agent_id', $agent->id)
             ->where('status', 'active')

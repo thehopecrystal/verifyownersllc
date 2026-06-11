@@ -11,6 +11,10 @@ class AdminMiddleware
     public function handle(Request $request, Closure $next): Response
     {
         if (!auth()->check() || !auth()->user()->isAdmin()) {
+            \App\Models\AuditLog::record(
+                'unauthorized_admin_access',
+                'Non-admin attempted to access: ' . $request->path()
+            );
             if ($request->expectsJson()) {
                 return response()->json(['message' => 'Forbidden.'], 403);
             }

@@ -237,7 +237,7 @@ class EscrowController extends Controller
             'dispute_reason' => $validated['reason'],
         ]);
 
-        Log::info("Escrow dispute raised for transfer #{$transfer->id} by user #" . auth()->id());
+        \App\Models\AuditLog::record('escrow_dispute_raised', "Dispute raised on escrow for transfer #{$transfer->id}: {$validated['reason']}");
 
         return back()->with('success', 'Dispute raised. Our team will review and contact you within 24 hours.');
     }

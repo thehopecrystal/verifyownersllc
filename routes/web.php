@@ -57,10 +57,10 @@ Route::get('/legal/refund',  [PublicController::class, 'refund'])->name('legal.r
 Route::get('/verify/{number}', [CertificateController::class, 'verify'])
     ->middleware('throttle:30,1')->name('certificates.verify');
 
-// Transfer confirmation — GET shows review page, POST submits confirmation
+// Transfer confirmation — GET shows review page (public), POST requires auth + email match
 Route::get('/transfer/confirm/{token}',  [OwnershipTransferController::class, 'showConfirm'])->name('transfers.confirm')->middleware('throttle:10,60');
 Route::post('/transfer/confirm/{token}', [OwnershipTransferController::class, 'confirm'])->name('transfers.confirm.post')
-    ->middleware('throttle:5,1');
+    ->middleware(['auth', 'throttle:5,1']);
 
 // Two-factor verification (auth required, but before 2FA check — so NOT inside the 2fa middleware group)
 Route::middleware('auth')->group(function () {
@@ -182,7 +182,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/escrow/{transfer}/fund', [EscrowController::class, 'fund'])->name('escrow.fund')->middleware('two_factor');
         Route::get('/escrow/{transfer}/callback', [EscrowController::class, 'fundCallback'])->name('escrow.fund.callback');
         Route::post('/escrow/{transfer}/release', [EscrowController::class, 'release'])->name('escrow.release');
-        Route::post('/escrow/{transfer}/dispute', [EscrowController::class, 'dispute'])->name('escrow.dispute');
+        Route::post('/escrow/{transfer}/dispute', [EscrowController::class, 'dispute'])->name('escrow.dispute')->middleware('throttle:3,60');
 
         // ── Agent Portal ──────────────────────────────────────────────────────
         Route::get('/agent', [AgentController::class, 'dashboard'])->name('agent.dashboard');

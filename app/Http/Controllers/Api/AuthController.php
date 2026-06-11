@@ -7,6 +7,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
+use PragmaRX\Google2FA\Google2FA;
 
 class AuthController extends Controller
 {
@@ -16,17 +17,38 @@ class AuthController extends Controller
     public function login(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'email'    => ['required', 'email'],
-            'password' => ['required', 'string'],
+            'email'     => ['required', 'email'],
+            'password'  => ['required', 'string'],
+            'totp_code' => ['nullable', 'string', 'digits:6'],
         ]);
 
-        if (!Auth::attempt($validated)) {
+        if (!Auth::attempt(['email' => $validated['email'], 'password' => $validated['password']])) {
             throw ValidationException::withMessages([
                 'email' => ['The provided credentials are incorrect.'],
             ]);
         }
 
-        $user  = Auth::user();
+        $user = Auth::user();
+
+        if ($user->two_factor_enabled) {
+            if (empty($validated['totp_code'])) {
+                Auth::logout();
+                return response()->json([
+                    'two_factor_required' => true,
+                    'message' => 'This account requires a two-factor authentication code.',
+                ], 401);
+            }
+
+            $valid = (new Google2FA())->verifyKey($user->two_factor_secret, $validated['totp_code']);
+
+            if (!$valid) {
+                Auth::logout();
+                throw ValidationException::withMessages([
+                    'totp_code' => ['The two-factor authentication code is invalid.'],
+                ]);
+            }
+        }
+
         $token = $user->createToken('api-token')->plainTextToken;
 
         return response()->json([

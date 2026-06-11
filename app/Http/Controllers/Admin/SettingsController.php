@@ -72,16 +72,23 @@ class SettingsController extends Controller
             'bank_transfer_instructions'   => ['nullable', 'string', 'max:500'],
         ]);
 
+        $secretKeys = ['paystack_secret_key', 'flutterwave_secret_key', 'stripe_secret'];
+
         foreach (['paystack', 'flutterwave', 'stripe'] as $gw) {
             $enabled = $request->boolean("{$gw}_enabled");
             Setting::set("{$gw}_enabled", $enabled ? '1' : '0', 'payment');
             if ($enabled) {
-                foreach (["{$gw}_public_key", "{$gw}_secret_key"] as $key) {
+                // Public keys are not sensitive
+                foreach (["{$gw}_public_key"] as $key) {
                     if ($request->filled($key)) Setting::set($key, $request->input($key), 'payment');
+                }
+                // Secret keys encrypted at rest
+                foreach (["{$gw}_secret_key"] as $key) {
+                    if ($request->filled($key)) Setting::setEncrypted($key, $request->input($key), 'payment');
                 }
                 if ($gw === 'stripe') {
                     if ($request->filled('stripe_key'))    Setting::set('stripe_key',    $request->input('stripe_key'),    'payment');
-                    if ($request->filled('stripe_secret')) Setting::set('stripe_secret', $request->input('stripe_secret'), 'payment');
+                    if ($request->filled('stripe_secret')) Setting::setEncrypted('stripe_secret', $request->input('stripe_secret'), 'payment');
                 }
             }
         }
@@ -104,8 +111,8 @@ class SettingsController extends Controller
             $enabled = $request->boolean("{$p}_login_enabled");
             Setting::set("{$p}_login_enabled", $enabled ? '1' : '0', 'auth');
             if ($enabled) {
-                if ($request->filled("{$p}_client_id"))     Setting::set("{$p}_client_id",     $request->input("{$p}_client_id"),     'auth');
-                if ($request->filled("{$p}_client_secret")) Setting::set("{$p}_client_secret", $request->input("{$p}_client_secret"), 'auth');
+                if ($request->filled("{$p}_client_id"))     Setting::set("{$p}_client_id",          $request->input("{$p}_client_id"),     'auth');
+                if ($request->filled("{$p}_client_secret")) Setting::setEncrypted("{$p}_client_secret", $request->input("{$p}_client_secret"), 'auth');
             }
         }
         AuditLog::record('settings_updated', 'Social login settings updated');
@@ -125,7 +132,7 @@ class SettingsController extends Controller
             Setting::set($key, $request->input($key, ''), 'smtp');
         }
         if ($request->filled('mail_password')) {
-            Setting::set('mail_password', $request->input('mail_password'), 'smtp');
+            Setting::setEncrypted('mail_password', $request->input('mail_password'), 'smtp');
         }
         AuditLog::record('settings_updated', 'SMTP settings updated');
         return back()->with('success', 'SMTP settings saved.')->with('active_tab', 'smtp');
