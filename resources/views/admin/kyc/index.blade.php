@@ -8,15 +8,15 @@
     {{-- Filter bar --}}
     <div class="card">
         <div class="card-body">
-            <form method="GET" action="{{ route('admin.kyc.index') }}" class="flex flex-wrap gap-3 items-end">
+            <form method="GET" action="{{ route('admin.kyc.index') }}" class="flex flex-col sm:flex-row sm:flex-wrap gap-3 sm:items-end">
                 <div>
                     <label class="form-label text-xs">Search user</label>
                     <input type="text" name="search" value="{{ request('search') }}"
-                           placeholder="Name or email..." class="form-input w-56">
+                           placeholder="Name or email..." class="form-input w-full sm:w-56">
                 </div>
                 <div>
                     <label class="form-label text-xs">Document Type</label>
-                    <select name="document_type" class="form-select w-44">
+                    <select name="document_type" class="form-select w-full sm:w-44">
                         <option value="">All Types</option>
                         <option value="nin"             {{ request('document_type') === 'nin' ? 'selected' : '' }}>NIN</option>
                         <option value="bvn"             {{ request('document_type') === 'bvn' ? 'selected' : '' }}>BVN</option>

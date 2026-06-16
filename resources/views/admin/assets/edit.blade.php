@@ -31,7 +31,7 @@
                     @error('description')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
                 </div>
 
-                <div class="grid grid-cols-2 gap-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <label class="form-label">Status <span class="text-red-500">*</span></label>
                         <select name="status" class="form-select w-full @error('status') border-red-400 @enderror" required>
@@ -68,7 +68,7 @@
                     @error('location_address')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
                 </div>
 
-                <div class="grid grid-cols-2 gap-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <label class="form-label">State</label>
                         <input type="text" name="state"

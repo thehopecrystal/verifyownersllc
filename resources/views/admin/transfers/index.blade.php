@@ -6,14 +6,14 @@
 <div class="space-y-5">
     <div class="card">
         <div class="card-body">
-            <form method="GET" class="flex gap-3 flex-wrap items-end">
+            <form method="GET" class="flex flex-col sm:flex-row sm:flex-wrap gap-3 sm:items-end">
                 <div>
                     <label class="form-label text-xs">Search</label>
-                    <input type="text" name="search" value="{{ request('search') }}" placeholder="Reference, name, email..." class="form-input w-64">
+                    <input type="text" name="search" value="{{ request('search') }}" placeholder="Reference, name, email..." class="form-input w-full sm:w-64">
                 </div>
                 <div>
                     <label class="form-label text-xs">Status</label>
-                    <select name="status" class="form-select w-48">
+                    <select name="status" class="form-select w-full sm:w-48">
                         <option value="">All Statuses</option>
                         @foreach(\App\Models\OwnershipTransferRequest::$statuses as $key => $info)
                         <option value="{{ $key }}" {{ request('status') === $key ? 'selected' : '' }}>{{ $info['label'] }}</option>

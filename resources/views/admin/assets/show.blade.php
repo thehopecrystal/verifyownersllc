@@ -8,9 +8,9 @@
     {{-- Header card --}}
     <div class="card">
         <div class="card-body">
-            <div class="flex items-start justify-between gap-4">
-                <div class="flex-1">
-                    <h2 class="text-xl font-bold text-gray-900 dark:text-gray-100">{{ $asset->title }}</h2>
+            <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+                <div class="flex-1 min-w-0">
+                    <h2 class="text-xl font-bold text-gray-900 dark:text-gray-100 break-words">{{ $asset->title }}</h2>
                     <p class="text-xs font-mono text-gray-500 mt-0.5">{{ $asset->asset_number }}</p>
                     <div class="flex flex-wrap gap-2 mt-3">
                         <span class="badge badge-gray">{{ $asset->asset_type_label }}</span>
@@ -25,7 +25,7 @@
                     @if(auth()->user()->isSuperAdmin())
                     <form method="POST" action="{{ route('admin.assets.destroy', $asset) }}"
                           data-number="{{ $asset->asset_number }}"
-                          onsubmit="return confirm('Delete asset ' + this.dataset.number + '? This cannot be undone.')"
+                          onsubmit="return confirm('Delete asset ' + this.dataset.number + '? This cannot be undone.')">
                         @csrf
                         @method('DELETE')
                         <button type="submit" class="btn-danger btn-sm">Delete</button>

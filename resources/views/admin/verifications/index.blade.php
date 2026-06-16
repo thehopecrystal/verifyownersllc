@@ -8,15 +8,15 @@
     <div class="card">
         <div class="card-body">
             <form method="GET" action="{{ route('admin.verifications.index') }}" class="space-y-3">
-                <div class="flex flex-wrap gap-3">
+                <div class="flex flex-col sm:flex-row sm:flex-wrap gap-3">
                     <div>
                         <label class="form-label text-xs">Search</label>
                         <input type="text" name="search" value="{{ request('search') }}"
-                               placeholder="Reference, asset title, number..." class="form-input w-64">
+                               placeholder="Reference, asset title, number..." class="form-input w-full sm:w-64">
                     </div>
                     <div>
                         <label class="form-label text-xs">Asset Category</label>
-                        <select name="asset_type" class="form-select w-44">
+                        <select name="asset_type" class="form-select w-full sm:w-44">
                             <option value="">All Categories</option>
                             <option value="land" {{ request('asset_type') === 'land' ? 'selected' : '' }}>Land Property</option>
                             <option value="building" {{ request('asset_type') === 'building' ? 'selected' : '' }}>Building</option>
@@ -29,7 +29,7 @@
                     </div>
                     <div>
                         <label class="form-label text-xs">Verification Stage</label>
-                        <select name="stage" class="form-select w-48">
+                        <select name="stage" class="form-select w-full sm:w-48">
                             <option value="">All Stages</option>
                             @foreach($stages as $key => $stage)
                             <option value="{{ $key }}" {{ request('stage') === $key ? 'selected' : '' }}>{{ $stage['label'] }}</option>
@@ -38,7 +38,7 @@
                     </div>
                     <div>
                         <label class="form-label text-xs">Assigned</label>
-                        <select name="assigned" class="form-select w-36">
+                        <select name="assigned" class="form-select w-full sm:w-36">
                             <option value="">Anyone</option>
                             <option value="me" {{ request('assigned') === 'me' ? 'selected' : '' }}>Assigned to Me</option>
                             <option value="unassigned" {{ request('assigned') === 'unassigned' ? 'selected' : '' }}>Unassigned</option>
@@ -46,11 +46,11 @@
                     </div>
                     <div>
                         <label class="form-label text-xs">From Date</label>
-                        <input type="date" name="date_from" value="{{ request('date_from') }}" class="form-input w-36">
+                        <input type="date" name="date_from" value="{{ request('date_from') }}" class="form-input w-full sm:w-36">
                     </div>
                     <div>
                         <label class="form-label text-xs">To Date</label>
-                        <input type="date" name="date_to" value="{{ request('date_to') }}" class="form-input w-36">
+                        <input type="date" name="date_to" value="{{ request('date_to') }}" class="form-input w-full sm:w-36">
                     </div>
                 </div>
                 <div class="flex gap-2">

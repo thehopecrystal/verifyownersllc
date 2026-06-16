@@ -7,10 +7,10 @@
     {{-- Filter bar --}}
     <div class="card">
         <div class="card-body">
-            <form method="GET" class="flex flex-wrap gap-3 items-end">
+            <form method="GET" class="flex flex-col sm:flex-row sm:flex-wrap gap-3 sm:items-end">
                 <div>
                     <label class="form-label text-xs">Severity</label>
-                    <select name="severity" class="form-select w-36">
+                    <select name="severity" class="form-select w-full sm:w-36">
                         <option value="">All Severities</option>
                         <option value="critical" {{ request('severity') === 'critical' ? 'selected' : '' }}>Critical</option>
                         <option value="high" {{ request('severity') === 'high' ? 'selected' : '' }}>High</option>
@@ -20,7 +20,7 @@
                 </div>
                 <div>
                     <label class="form-label text-xs">Type</label>
-                    <select name="alert_type" class="form-select w-48">
+                    <select name="alert_type" class="form-select w-full sm:w-48">
                         <option value="">All Types</option>
                         <option value="duplicate_document" {{ request('alert_type') === 'duplicate_document' ? 'selected' : '' }}>Duplicate Document</option>
                         <option value="multiple_accounts" {{ request('alert_type') === 'multiple_accounts' ? 'selected' : '' }}>Multiple Accounts</option>
@@ -31,7 +31,7 @@
                 </div>
                 <div>
                     <label class="form-label text-xs">Status</label>
-                    <select name="resolved" class="form-select w-36">
+                    <select name="resolved" class="form-select w-full sm:w-36">
                         <option value="">All</option>
                         <option value="0" {{ request('resolved') === '0' ? 'selected' : '' }}>Unresolved</option>
                         <option value="1" {{ request('resolved') === '1' ? 'selected' : '' }}>Resolved</option>

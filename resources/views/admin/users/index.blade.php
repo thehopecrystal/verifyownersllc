@@ -6,14 +6,14 @@
 <div class="space-y-5">
     <div class="card">
         <div class="card-body">
-            <form method="GET" class="flex flex-wrap gap-3 items-end">
+            <form method="GET" class="flex flex-col sm:flex-row sm:flex-wrap gap-3 sm:items-end">
                 <div>
                     <label class="form-label text-xs">Search</label>
-                    <input type="text" name="search" value="{{ request('search') }}" placeholder="Name, username, email or phone..." class="form-input w-64">
+                    <input type="text" name="search" value="{{ request('search') }}" placeholder="Name, username, email or phone..." class="form-input w-full sm:w-64">
                 </div>
                 <div>
                     <label class="form-label text-xs">Role</label>
-                    <select name="role" class="form-select w-36">
+                    <select name="role" class="form-select w-full sm:w-36">
                         <option value="">All Roles</option>
                         <option value="super_admin" {{ request('role') === 'super_admin' ? 'selected' : '' }}>Super Admin</option>
                         <option value="admin" {{ request('role') === 'admin' ? 'selected' : '' }}>Admin</option>
@@ -22,7 +22,7 @@
                 </div>
                 <div>
                     <label class="form-label text-xs">KYC Status</label>
-                    <select name="kyc_status" class="form-select w-36">
+                    <select name="kyc_status" class="form-select w-full sm:w-36">
                         <option value="">All KYC</option>
                         <option value="verified" {{ request('kyc_status') === 'verified' ? 'selected' : '' }}>Verified</option>
                         <option value="pending" {{ request('kyc_status') === 'pending' ? 'selected' : '' }}>Pending</option>

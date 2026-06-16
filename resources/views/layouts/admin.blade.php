@@ -22,7 +22,7 @@
 <div class="flex h-screen overflow-hidden">
 
     {{-- Admin Sidebar --}}
-    <aside class="fixed inset-y-0 left-0 z-50 w-64 bg-slate-900 flex flex-col lg:static lg:inset-auto">
+    <aside id="admin-sidebar" class="fixed inset-y-0 left-0 z-50 w-64 bg-slate-900 flex flex-col transition-transform duration-300 -translate-x-full lg:translate-x-0 lg:static lg:inset-auto">
         <div class="flex items-center gap-3 px-6 py-5 border-b border-slate-700">
             <div class="w-9 h-9 bg-amber-500 rounded-lg flex items-center justify-center">
                 <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
@@ -153,8 +153,13 @@
 
     {{-- Main --}}
     <div class="flex-1 flex flex-col min-w-0 overflow-hidden">
-        <header class="bg-white dark:bg-slate-800 border-b border-gray-200 dark:border-slate-700 px-6 py-4 flex items-center justify-between transition-colors duration-200">
-            <h1 class="text-lg font-semibold text-gray-900 dark:text-gray-100">@yield('page-title', 'Admin Dashboard')</h1>
+        <header class="bg-white dark:bg-slate-800 border-b border-gray-200 dark:border-slate-700 px-4 sm:px-6 py-4 flex items-center justify-between transition-colors duration-200">
+            <div class="flex items-center gap-4">
+                <button id="admin-sidebar-toggle" class="lg:hidden text-gray-500 hover:text-gray-700 dark:text-slate-400 dark:hover:text-white" aria-label="Toggle navigation">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+                </button>
+                <h1 class="text-lg font-semibold text-gray-900 dark:text-gray-100">@yield('page-title', 'Admin Dashboard')</h1>
+            </div>
             <div class="flex items-center gap-3">
                 <div class="flex items-center gap-2 text-sm text-gray-500 dark:text-slate-400">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
@@ -193,7 +198,25 @@
     </div>
 </div>
 
+{{-- Sidebar overlay for mobile --}}
+<div id="admin-sidebar-overlay" class="fixed inset-0 bg-black/50 z-40 hidden lg:hidden"></div>
+
 <script>
+// ── Admin sidebar mobile toggle ─────────────────────────────────────────────
+const adminSidebar = document.getElementById('admin-sidebar');
+const adminOverlay = document.getElementById('admin-sidebar-overlay');
+const adminToggle  = document.getElementById('admin-sidebar-toggle');
+
+adminToggle?.addEventListener('click', () => {
+    adminSidebar.classList.toggle('-translate-x-full');
+    adminOverlay.classList.toggle('hidden');
+});
+adminOverlay?.addEventListener('click', () => {
+    adminSidebar.classList.add('-translate-x-full');
+    adminOverlay.classList.add('hidden');
+});
+
+// ── Dark mode toggle ────────────────────────────────────────────────────────
 const html     = document.documentElement;
 const btn      = document.getElementById('theme-toggle');
 const iconSun  = document.getElementById('icon-sun');

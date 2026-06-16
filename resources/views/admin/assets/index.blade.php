@@ -6,16 +6,16 @@
 <div class="space-y-5">
     <div class="card">
         <div class="card-body">
-            <form method="GET" class="flex flex-wrap gap-3 items-end">
+            <form method="GET" class="flex flex-col sm:flex-row sm:flex-wrap gap-3 sm:items-end">
                 <div>
                     <label class="form-label text-xs">Search</label>
                     <input type="text" name="search" value="{{ request('search') }}"
                            placeholder="Title, asset ID, owner name or email..."
-                           class="form-input w-72">
+                           class="form-input w-full sm:w-72">
                 </div>
                 <div>
                     <label class="form-label text-xs">Type</label>
-                    <select name="type" class="form-select w-44">
+                    <select name="type" class="form-select w-full sm:w-44">
                         <option value="">All Types</option>
                         <option value="land"                 {{ request('type') === 'land'                 ? 'selected' : '' }}>Land Property</option>
                         <option value="building"             {{ request('type') === 'building'             ? 'selected' : '' }}>Building</option>
@@ -28,7 +28,7 @@
                 </div>
                 <div>
                     <label class="form-label text-xs">Status</label>
-                    <select name="status" class="form-select w-36">
+                    <select name="status" class="form-select w-full sm:w-36">
                         <option value="">All Statuses</option>
                         <option value="draft"      {{ request('status') === 'draft'      ? 'selected' : '' }}>Draft</option>
                         <option value="pending"    {{ request('status') === 'pending'    ? 'selected' : '' }}>Pending</option>
