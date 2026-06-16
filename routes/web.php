@@ -45,7 +45,7 @@ Route::get('/how-it-works',  [PublicController::class, 'howItWorks'])->name('how
 Route::get('/pricing',       [PublicController::class, 'pricing'])->name('pricing');
 Route::get('/faq',           [PublicController::class, 'faq'])->name('faq');
 Route::get('/contact',       [PublicController::class, 'contact'])->name('contact');
-Route::post('/contact',      [PublicController::class, 'contactSubmit'])->name('contact.submit');
+Route::post('/contact',      [PublicController::class, 'contactSubmit'])->name('contact.submit')->middleware('throttle:5,10');
 
 // ── Legal pages ──────────────────────────────────────────────────────────────
 Route::get('/legal/privacy', [PublicController::class, 'privacy'])->name('legal.privacy');
@@ -215,7 +215,7 @@ Route::middleware(['auth', 'verified', 'admin'])->prefix('admin')->name('admin.'
     Route::get('/assets', [Admin\AssetController::class, 'index'])->name('assets.index');
     Route::get('/assets/{asset}/edit', [Admin\AssetController::class, 'edit'])->name('assets.edit');
     Route::put('/assets/{asset}', [Admin\AssetController::class, 'update'])->name('assets.update');
-    Route::post('/assets/{asset}/transfer', [Admin\AssetController::class, 'transferOwner'])->name('assets.transfer');
+    Route::post('/assets/{asset}/transfer', [Admin\AssetController::class, 'transferOwner'])->name('assets.transfer')->middleware('super_admin');
     Route::delete('/assets/{asset}', [Admin\AssetController::class, 'destroy'])->name('assets.destroy')->middleware('super_admin');
     Route::get('/assets/{asset}', [Admin\AssetController::class, 'show'])->name('assets.show');
 
@@ -258,9 +258,9 @@ Route::middleware(['auth', 'verified', 'admin'])->prefix('admin')->name('admin.'
 
     // Exports
     Route::get('/exports', [Admin\ExportController::class, 'index'])->name('exports.index');
-    Route::get('/exports/users', [Admin\ExportController::class, 'exportUsers'])->name('exports.users');
-    Route::get('/exports/assets', [Admin\ExportController::class, 'exportAssets'])->name('exports.assets');
-    Route::get('/exports/verifications', [Admin\ExportController::class, 'exportVerifications'])->name('exports.verifications');
+    Route::get('/exports/users', [Admin\ExportController::class, 'exportUsers'])->name('exports.users')->middleware('throttle:10,60');
+    Route::get('/exports/assets', [Admin\ExportController::class, 'exportAssets'])->name('exports.assets')->middleware('throttle:10,60');
+    Route::get('/exports/verifications', [Admin\ExportController::class, 'exportVerifications'])->name('exports.verifications')->middleware('throttle:10,60');
 
     // Audit trail
     Route::get('/audit', [Admin\AuditController::class, 'index'])->name('audit.index');

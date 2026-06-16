@@ -137,7 +137,7 @@
                 <div class="flex gap-3">
                     @foreach($socials as $key => $social)
                     @php $url = \App\Models\Setting::get($key); @endphp
-                    @if($url)
+                    @if($url && str_starts_with(strtolower($url), 'http'))
                     <a href="{{ $url }}" target="_blank" rel="noopener noreferrer"
                        class="w-8 h-8 bg-slate-700 hover:bg-slate-600 rounded-lg flex items-center justify-center transition-colors"
                        aria-label="{{ $social['label'] }}">

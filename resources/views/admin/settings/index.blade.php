@@ -484,7 +484,12 @@
                                 <td>
                                     @if(!$role->is_system)
                                     <div class="flex gap-2">
-                                        <button type="button" onclick="openEditRole({{ $role->id }},'{{ addslashes($role->name) }}','{{ addslashes($role->description ?? '') }}',{{ json_encode($role->permissions ?? []) }})"
+                                        <button type="button"
+                                            data-id="{{ $role->id }}"
+                                            data-name="{{ $role->name }}"
+                                            data-description="{{ $role->description ?? '' }}"
+                                            data-permissions="{{ json_encode($role->permissions ?? []) }}"
+                                            onclick="openEditRole(this.dataset.id, this.dataset.name, this.dataset.description, JSON.parse(this.dataset.permissions || '[]'))"
                                             class="btn-secondary btn-sm">Edit</button>
                                         <form method="POST" action="{{ route('admin.roles.destroy',$role) }}" onsubmit="return confirm('Delete this role?')">
                                             @csrf @method('DELETE')

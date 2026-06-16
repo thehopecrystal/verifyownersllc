@@ -99,6 +99,9 @@
     <div class="card border-green-200 bg-green-50">
         <div class="card-body">
             <p class="text-sm font-medium text-green-900">Resolved by {{ $alert->resolver?->name ?? 'Admin' }} on {{ $alert->resolved_at?->format('d M Y \a\t H:i') }}</p>
+            @if($alert->resolution_notes)
+            <p class="text-sm text-green-800 mt-2 whitespace-pre-wrap">{{ $alert->resolution_notes }}</p>
+            @endif
         </div>
     </div>
     @endif

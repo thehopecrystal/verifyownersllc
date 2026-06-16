@@ -9,7 +9,7 @@ class FraudAlert extends Model
 {
     protected $fillable = [
         'user_id', 'asset_id', 'alert_type', 'severity', 'description',
-        'evidence', 'is_resolved', 'resolved_by', 'resolved_at',
+        'evidence', 'is_resolved', 'resolved_by', 'resolved_at', 'resolution_notes',
     ];
 
     protected function casts(): array

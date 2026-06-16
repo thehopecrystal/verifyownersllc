@@ -48,7 +48,15 @@ class SettingsController extends Controller
             Setting::set('app_favicon', $path, 'general');
         }
 
-        // Social media links
+        // Social media links — validate as https:// URLs to block javascript: URIs
+        $request->validate([
+            'social_facebook'  => ['nullable', 'url', 'max:500'],
+            'social_twitter'   => ['nullable', 'url', 'max:500'],
+            'social_instagram' => ['nullable', 'url', 'max:500'],
+            'social_linkedin'  => ['nullable', 'url', 'max:500'],
+            'social_youtube'   => ['nullable', 'url', 'max:500'],
+            'social_whatsapp'  => ['nullable', 'url', 'max:500'],
+        ]);
         foreach (['social_facebook','social_twitter','social_instagram','social_linkedin','social_youtube','social_whatsapp'] as $key) {
             Setting::set($key, $request->input($key, ''), 'social');
         }

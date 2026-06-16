@@ -24,7 +24,8 @@
                     <a href="{{ route('admin.assets.edit', $asset) }}" class="btn-primary btn-sm">Edit</a>
                     @if(auth()->user()->isSuperAdmin())
                     <form method="POST" action="{{ route('admin.assets.destroy', $asset) }}"
-                          onsubmit="return confirm('Delete asset {{ addslashes($asset->asset_number) }}? This cannot be undone.')">
+                          data-number="{{ $asset->asset_number }}"
+                          onsubmit="return confirm('Delete asset ' + this.dataset.number + '? This cannot be undone.')"
                         @csrf
                         @method('DELETE')
                         <button type="submit" class="btn-danger btn-sm">Delete</button>

@@ -42,6 +42,17 @@ class AssetController extends Controller
         return view('admin.assets.index', compact('assets'));
     }
 
+    private function authorizeEdit(Asset $asset): void
+    {
+        if (
+            $asset->owner &&
+            $asset->owner->isSuperAdmin() &&
+            !auth()->user()->isSuperAdmin()
+        ) {
+            abort(403, 'You do not have permission to modify assets owned by super admins.');
+        }
+    }
+
     public function show(Asset $asset): View
     {
         $asset->load([
@@ -55,11 +66,16 @@ class AssetController extends Controller
 
     public function edit(Asset $asset): View
     {
+        $asset->load('owner');
+        $this->authorizeEdit($asset);
         return view('admin.assets.edit', compact('asset'));
     }
 
     public function update(Request $request, Asset $asset): RedirectResponse
     {
+        $asset->load('owner');
+        $this->authorizeEdit($asset);
+
         $validated = $request->validate([
             'title'              => ['required', 'string', 'max:255'],
             'description'        => ['nullable', 'string'],

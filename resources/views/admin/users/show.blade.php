@@ -33,7 +33,8 @@
                     </form>
                     @if(auth()->user()->isSuperAdmin() && !in_array($user->role, ['super_admin']))
                     <form method="POST" action="{{ route('admin.users.destroy', $user) }}"
-                          onsubmit="return confirm('Permanently delete {{ addslashes($user->name) }}? This cannot be undone.')">
+                          data-name="{{ $user->name }}"
+                          onsubmit="return confirm('Permanently delete ' + this.dataset.name + '? This cannot be undone.')">
                         @csrf
                         @method('DELETE')
                         <button type="submit" class="btn-danger btn-sm">Delete</button>

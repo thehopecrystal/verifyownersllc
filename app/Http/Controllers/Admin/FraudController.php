@@ -59,10 +59,10 @@ class FraudController extends Controller
         ]);
 
         $alert->update([
-            'is_resolved' => true,
-            'resolved_by' => auth()->id(),
-            'resolved_at' => now(),
-            'description' => $alert->description . ($request->filled('notes') ? "\n\nResolution notes: " . $request->notes : ''),
+            'is_resolved'      => true,
+            'resolved_by'      => auth()->id(),
+            'resolved_at'      => now(),
+            'resolution_notes' => $request->notes,
         ]);
 
         return redirect()->route('admin.fraud.index')
