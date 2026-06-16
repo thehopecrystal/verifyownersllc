@@ -32,7 +32,8 @@ class PasswordResetController extends Controller
 
     public function showResetForm(Request $request, string $token): View
     {
-        return view('auth.reset-password', ['token' => $token, 'email' => $request->email]);
+        $email = filter_var($request->query('email', ''), FILTER_VALIDATE_EMAIL) ?: '';
+        return view('auth.reset-password', ['token' => $token, 'email' => $email]);
     }
 
     public function reset(Request $request): RedirectResponse

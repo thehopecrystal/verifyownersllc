@@ -48,7 +48,7 @@ class KycController extends Controller
             'user_id'       => $user->id,
             'document_type' => $request->document_type,
             'file_path'     => $path,
-            'original_name' => $uploaded->getClientOriginalName(),
+            'original_name' => basename($uploaded->getClientOriginalName()),
             'file_size'     => $uploaded->getSize(),
             'status'        => 'pending',
         ]);

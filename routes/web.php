@@ -202,9 +202,6 @@ Route::middleware('auth')->group(function () {
         Route::get('/invoices', [InvoiceController::class, 'index'])->name('invoices.index');
         Route::get('/invoices/{invoice}', [InvoiceController::class, 'show'])->name('invoices.show');
         Route::get('/invoices/{invoice}/print', [InvoiceController::class, 'print'])->name('invoices.print');
-
-        // Stolen report (mark found)
-        Route::post('/assets/{asset}/mark-found', [StolenReportController::class, 'markFound'])->name('assets.mark-found');
     });
 });
 

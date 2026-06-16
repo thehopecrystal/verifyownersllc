@@ -152,8 +152,18 @@ class WalletController extends Controller
         $gatewayResponse = ['user_note' => $validated['user_note'], 'proof_path' => null];
 
         if ($request->hasFile('proof')) {
-            $gatewayResponse['proof_path'] = $request->file('proof')
-                ->store('bank_transfer_proofs', 'local');
+            $proofFile    = $request->file('proof');
+            $allowedMimes = ['image/jpeg', 'image/png', 'application/pdf'];
+            $finfo        = finfo_open(FILEINFO_MIME_TYPE);
+            $actualMime   = finfo_file($finfo, $proofFile->getRealPath());
+            finfo_close($finfo);
+
+            if (!in_array($actualMime, $allowedMimes, true)) {
+                return back()->withErrors(['proof' => 'Proof file content does not match an allowed type (JPG, PNG, PDF).']);
+            }
+
+            $gatewayResponse['proof_path']     = $proofFile->store('bank_transfer_proofs', 'local');
+            $gatewayResponse['original_name']  = basename($proofFile->getClientOriginalName());
         }
 
         Payment::create([

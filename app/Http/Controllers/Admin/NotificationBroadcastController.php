@@ -48,7 +48,7 @@ class NotificationBroadcastController extends Controller
             'target'  => ['required', 'in:all,specific,role,verified'],
             'email'   => ['required_if:target,specific', 'nullable', 'email', 'exists:users,email'],
             'role'    => ['required_if:target,role', 'nullable', 'exists:roles,slug'],
-            'url'     => ['nullable', 'url', 'max:255'],
+            'url'     => ['nullable', 'url', 'starts_with:https://,http://', 'max:255'],
         ]);
 
         $sender  = auth()->user()->name;

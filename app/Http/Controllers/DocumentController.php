@@ -58,10 +58,10 @@ class DocumentController extends Controller
             'documentable_id'   => $request->documentable_id,
             'user_id'           => auth()->id(),
             'name'              => $request->name,
-            'original_name'     => $file->getClientOriginalName(),
+            'original_name'     => basename($file->getClientOriginalName()),
             'document_type'     => $request->document_type,
             'file_path'         => $path,
-            'mime_type'         => $file->getMimeType(),
+            'mime_type'         => $actualMime,
             'file_size'         => $file->getSize(),
             'hash'              => $fileHash,
         ]);

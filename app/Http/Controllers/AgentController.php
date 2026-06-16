@@ -54,6 +54,11 @@ class AgentController extends Controller
     public function clients(): View
     {
         $agent = auth()->user();
+        abort_unless(
+            $agent->role === 'agent' || $agent->isAdmin() || in_array('agent', $agent->sub_roles ?? []),
+            403,
+            'Agent portal access requires an agent account.'
+        );
 
         $clients = AgentClient::where('agent_id', $agent->id)
             ->with(['client.assets'])
@@ -68,13 +73,19 @@ class AgentController extends Controller
      */
     public function addClient(Request $request): RedirectResponse
     {
+        $agent = auth()->user();
+        abort_unless(
+            $agent->role === 'agent' || $agent->isAdmin() || in_array('agent', $agent->sub_roles ?? []),
+            403,
+            'Agent portal access requires an agent account.'
+        );
+
         $validated = $request->validate([
             'email'           => ['required', 'email'],
             'commission_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'notes'           => ['nullable', 'string', 'max:500'],
         ]);
 
-        $agent  = auth()->user();
         $client = User::where('email', $validated['email'])->first();
 
         if (!$client) {
