@@ -59,7 +59,7 @@
                                 <div>
                                     <div class="font-medium text-gray-900">{{ $user->name }}</div>
                                     @if($user->username)
-                                    <div class="text-xs text-blue-500 font-mono">@{{ $user->username }}</div>
+                                    <div class="text-xs text-blue-500 font-mono">{{ '@' . $user->username }}</div>
                                     @endif
                                     <div class="text-xs text-gray-400">{{ $user->email }}</div>
                                 </div>

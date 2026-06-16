@@ -11,7 +11,7 @@
                 <div class="flex-1">
                     <h2 class="text-xl font-bold text-gray-900">{{ $user->name }}</h2>
                     @if($user->username)
-                    <p class="text-sm text-blue-600 font-mono">@{{ $user->username }}</p>
+                    <p class="text-sm text-blue-600 font-mono">{{ '@' . $user->username }}</p>
                     @endif
                     <p class="text-gray-500">{{ $user->email }}</p>
                     <div class="flex gap-2 mt-2">
