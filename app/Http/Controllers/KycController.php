@@ -66,13 +66,23 @@ class KycController extends Controller
     public function download(KycDocument $doc): mixed
     {
         abort_unless($doc->user_id === auth()->id() || auth()->user()->isAdmin(), 403);
-        return Storage::disk('local')->download($doc->file_path, $doc->original_name);
+        $path = Storage::disk('local')->path($doc->file_path);
+        abort_unless(file_exists($path), 404);
+        return response()->download($path, $doc->original_name);
     }
 
     public function viewFile(KycDocument $doc): mixed
     {
         abort_unless($doc->user_id === auth()->id() || auth()->user()->isAdmin(), 403);
-        return Storage::disk('local')->response($doc->file_path, $doc->original_name, [], 'inline');
+        $path = Storage::disk('local')->path($doc->file_path);
+        abort_unless(file_exists($path), 404);
+        $finfo = finfo_open(FILEINFO_MIME_TYPE);
+        $mime  = finfo_file($finfo, $path);
+        finfo_close($finfo);
+        return response()->file($path, [
+            'Content-Type'        => $mime,
+            'Content-Disposition' => 'inline; filename="' . addslashes($doc->original_name) . '"',
+        ]);
     }
 
     // ── Admin ─────────────────────────────────────────────────────────────────
