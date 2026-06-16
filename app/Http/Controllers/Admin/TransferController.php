@@ -7,6 +7,7 @@ use App\Models\AuditLog;
 use App\Models\OwnershipHistory;
 use App\Models\OwnershipTransferRequest;
 use App\Models\User;
+use App\Notifications\TransferCompleted;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -90,6 +91,11 @@ class TransferController extends Controller
             ]);
 
             AuditLog::record('transfer_approved', "Transfer {$transfer->reference} approved and completed", $transfer);
+
+            // Notify both parties
+            $fresh = $transfer->fresh();
+            try { $newOwner->notify(new TransferCompleted($fresh)); } catch (\Exception) {}
+            try { User::find($oldOwnerId)?->notify(new TransferCompleted($fresh)); } catch (\Exception) {}
         });
 
         return back()->with('success', 'Ownership transfer approved and completed.');

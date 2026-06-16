@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Models\OwnershipTransferRequest;
 use Illuminate\Bus\Queueable;
+use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 class TransferRequestReceived extends Notification
@@ -14,7 +15,18 @@ class TransferRequestReceived extends Notification
 
     public function via($notifiable): array
     {
-        return ['database'];
+        return ['database', 'mail'];
+    }
+
+    public function toMail($notifiable): MailMessage
+    {
+        return (new MailMessage)
+            ->subject("Ownership Transfer Request: {$this->transfer->asset->title}")
+            ->greeting("Hello {$notifiable->name},")
+            ->line("{$this->transfer->currentOwner->name} has initiated an ownership transfer of **{$this->transfer->asset->title}** to you.")
+            ->line("Please review the transfer details and confirm or reject it.")
+            ->action('Review Transfer', route('transfers.show', $this->transfer))
+            ->line('This transfer request will expire if not actioned within 72 hours.');
     }
 
     public function toDatabase($notifiable): array

@@ -7,6 +7,7 @@ use App\Models\AuditLog;
 use App\Models\Payment;
 use App\Models\User;
 use App\Models\WalletTransaction;
+use App\Notifications\BankTransferStatusChanged;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -71,6 +72,8 @@ class BankTransferController extends Controller
             ]);
 
             AuditLog::record('bank_transfer_approved', "Bank transfer approved: {$payment->reference} — ₦{$payment->amount}");
+
+            try { $payment->user->notify(new BankTransferStatusChanged($payment, 'approved')); } catch (\Exception) {}
         }); } catch (\RuntimeException $e) {
             if ($e->getMessage() === 'already_processed') {
                 return back()->with('error', 'This payment has already been processed.');
@@ -95,6 +98,8 @@ class BankTransferController extends Controller
         $payment->update(['status' => 'failed', 'gateway_response' => $resp]);
 
         AuditLog::record('bank_transfer_rejected', "Bank transfer rejected: {$payment->reference}");
+
+        try { $payment->user->notify(new BankTransferStatusChanged($payment->fresh(), 'rejected')); } catch (\Exception) {}
 
         return back()->with('success', 'Bank transfer has been rejected.');
     }

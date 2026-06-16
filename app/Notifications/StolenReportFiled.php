@@ -14,7 +14,18 @@ class StolenReportFiled extends Notification
 
     public function via($notifiable): array
     {
-        return ['database'];
+        return ['database', 'mail'];
+    }
+
+    public function toMail($notifiable): \Illuminate\Notifications\Messages\MailMessage
+    {
+        return (new \Illuminate\Notifications\Messages\MailMessage)
+            ->subject("Stolen Report Filed: {$this->report->asset->title}")
+            ->greeting("Hello {$notifiable->name},")
+            ->line("A stolen/missing report has been filed for your asset **{$this->report->asset->title}**.")
+            ->line("Our team has been notified and will investigate. You will receive updates as the case progresses.")
+            ->action('View Asset', route('assets.show', $this->report->asset))
+            ->line('If you have additional information, please contact our support team.');
     }
 
     public function toDatabase($notifiable): array

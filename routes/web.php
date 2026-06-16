@@ -217,6 +217,7 @@ Route::middleware(['auth', 'verified', 'admin'])->prefix('admin')->name('admin.'
     Route::post('/users/{user}/toggle-status', [Admin\UserController::class, 'toggleStatus'])->name('users.toggle-status');
     Route::post('/users/{user}/role', [Admin\UserController::class, 'updateRole'])->name('users.role');
     Route::post('/users/{user}/kyc/approve', [Admin\UserController::class, 'approveKyc'])->name('users.kyc.approve');
+    Route::delete('/users/{user}', [Admin\UserController::class, 'destroy'])->name('users.destroy')->middleware('super_admin');
 
     // Verifications
     Route::get('/verifications', [Admin\VerificationController::class, 'index'])->name('verifications.index');

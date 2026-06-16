@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Models\VerificationRequest;
 use Illuminate\Bus\Queueable;
+use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 class VerificationStatusChanged extends Notification
@@ -14,7 +15,34 @@ class VerificationStatusChanged extends Notification
 
     public function via($notifiable): array
     {
-        return ['database'];
+        return ['database', 'mail'];
+    }
+
+    public function toMail($notifiable): MailMessage
+    {
+        $status = $this->verification->status_label;
+        $title  = $this->verification->asset->title;
+        $isApproved  = $this->verification->status === 'approved';
+        $isRejected  = $this->verification->status === 'rejected';
+
+        $mail = (new MailMessage)
+            ->subject("Verification Update: {$title}")
+            ->greeting("Hello {$notifiable->name},")
+            ->line("Your verification request for **{$title}** has been updated.");
+
+        if ($isApproved) {
+            $mail->line("**Status:** {$status} ✓")
+                 ->line("Your asset has been verified and a certificate has been issued.");
+        } elseif ($isRejected) {
+            $mail->line("**Status:** {$status}")
+                 ->line("Reason: " . ($this->verification->rejection_reason ?? 'See verification details.'));
+        } else {
+            $mail->line("**Status:** {$status}");
+        }
+
+        return $mail
+            ->action('View Verification', route('verifications.show', $this->verification))
+            ->line('If you have questions, please contact our support team.');
     }
 
     public function toDatabase($notifiable): array

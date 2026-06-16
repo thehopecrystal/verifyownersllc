@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Referral;
 use App\Models\User;
+use App\Notifications\WelcomeNotification;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -68,6 +69,8 @@ class RegisterController extends Controller
         event(new Registered($user));
         Auth::login($user);
         AuditLog::record('register', 'New user registered' . ($referrer ? " via referral from {$referrer->name}" : ''));
+
+        try { $user->notify(new WelcomeNotification()); } catch (\Exception) {}
 
         return redirect()->route('verification.notice');
     }

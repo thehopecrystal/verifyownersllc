@@ -5,9 +5,12 @@ namespace App\Http\Controllers;
 use App\Models\Asset;
 use App\Models\AuditLog;
 use App\Models\OwnershipTransferRequest;
+use App\Notifications\TransferConfirmationLink;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -105,8 +108,14 @@ class OwnershipTransferController extends Controller
 
         AuditLog::record('transfer_initiated', "Ownership transfer initiated for: {$asset->asset_number}", $transfer);
 
+        // Send confirmation link email to the new owner (works even if they have no account yet)
+        try {
+            Notification::route('mail', $transfer->new_owner_email)
+                ->notify(new TransferConfirmationLink($transfer));
+        } catch (\Exception) {}
+
         return redirect()->route('transfers.show', $transfer)
-            ->with('success', 'Transfer request submitted. Waiting for new owner confirmation.');
+            ->with('success', 'Transfer request submitted. A confirmation email has been sent to the new owner.');
     }
 
     public function show(OwnershipTransferRequest $transfer): View

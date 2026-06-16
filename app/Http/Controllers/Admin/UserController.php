@@ -83,4 +83,26 @@ class UserController extends Controller
         AuditLog::record('kyc_approved', "KYC approved for user {$user->email}");
         return back()->with('success', 'KYC verification approved.');
     }
+
+    public function destroy(User $user): RedirectResponse
+    {
+        if ($user->id === auth()->id()) {
+            return back()->with('error', 'You cannot delete your own account.');
+        }
+
+        // Only super admins can delete other admins
+        if (in_array($user->role, ['admin', 'super_admin']) && !auth()->user()->isSuperAdmin()) {
+            return back()->with('error', 'Only super admins can delete admin accounts.');
+        }
+
+        $email = $user->email;
+        $name  = $user->name;
+
+        $user->delete(); // soft delete — preserves audit trail and asset records
+
+        AuditLog::record('user_deleted', "User account deleted: {$name} ({$email})");
+
+        return redirect()->route('admin.users.index')
+            ->with('success', "User account for {$name} has been deleted.");
+    }
 }

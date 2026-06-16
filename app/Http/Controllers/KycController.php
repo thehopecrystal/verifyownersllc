@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\AuditLog;
 use App\Models\KycDocument;
 use App\Models\User;
+use App\Notifications\KycStatusChanged;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -118,6 +119,12 @@ class KycController extends Controller
 
         AuditLog::record('kyc_approved', "KYC doc #{$doc->id} approved for {$doc->user->email}");
 
+        // Notify user if their overall KYC is now verified
+        $doc->user->refresh();
+        if ($doc->user->kyc_status === 'verified') {
+            try { $doc->user->notify(new KycStatusChanged('verified')); } catch (\Exception) {}
+        }
+
         return back()->with('success', 'Document approved.');
     }
 
@@ -137,6 +144,8 @@ class KycController extends Controller
         $this->recalculateUserKycStatus($doc->user);
 
         AuditLog::record('kyc_rejected', "KYC doc #{$doc->id} rejected for {$doc->user->email}");
+
+        try { $doc->user->notify(new KycStatusChanged('rejected', $request->reason)); } catch (\Exception) {}
 
         return back()->with('success', 'Document rejected.');
     }

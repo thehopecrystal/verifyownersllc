@@ -7,6 +7,7 @@ use App\Models\AuditLog;
 use App\Models\Certificate;
 use App\Models\VerificationRequest;
 use App\Models\VerificationStageLog;
+use App\Notifications\VerificationStatusChanged;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -142,6 +143,11 @@ class VerificationController extends Controller
         ]);
 
         AuditLog::record('verification_status_updated', "Verification {$verification->reference} status: {$oldStatus} → {$request->status}", $verification);
+
+        // Notify asset owner when status changes to a final or notable state
+        if (in_array($request->status, ['approved', 'rejected', 'in_review', 'inspection_scheduled'])) {
+            try { $verification->asset->owner->notify(new VerificationStatusChanged($verification->fresh())); } catch (\Exception) {}
+        }
 
         return back()->with('success', 'Verification status updated successfully.');
     }
