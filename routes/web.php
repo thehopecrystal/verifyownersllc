@@ -114,8 +114,9 @@ Route::middleware('auth')->group(function () {
 
         // KYC
         Route::get('/kyc',                   [KycController::class, 'index'])->name('kyc.index');
-        Route::post('/kyc/upload',           [KycController::class, 'upload'])->name('kyc.upload');
+        Route::post('/kyc/upload',           [KycController::class, 'upload'])->name('kyc.upload')->middleware('throttle:5,30');
         Route::get('/kyc/{doc}/download',    [KycController::class, 'download'])->name('kyc.download');
+        Route::get('/kyc/{doc}/view',        [KycController::class, 'viewFile'])->name('kyc.view');
 
         // Assets
         Route::get('/assets', [AssetController::class, 'index'])->name('assets.index');
@@ -254,6 +255,7 @@ Route::middleware(['auth', 'verified', 'admin'])->prefix('admin')->name('admin.'
     Route::post('/kyc/{doc}/reject',            [KycController::class, 'adminReject'])->name('kyc.reject');
     Route::post('/kyc/{doc}/set-status',        [KycController::class, 'adminSetStatus'])->name('kyc.set-status');
     Route::get('/kyc/{doc}/download',           [KycController::class, 'download'])->name('kyc.admin.download');
+    Route::get('/kyc/{doc}/view',               [KycController::class, 'viewFile'])->name('kyc.admin.view');
     Route::post('/users/{user}/kyc/status',     [KycController::class, 'adminSetUserStatus'])->name('kyc.user.status');
 
     // Exports

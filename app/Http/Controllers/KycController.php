@@ -69,6 +69,12 @@ class KycController extends Controller
         return Storage::disk('local')->download($doc->file_path, $doc->original_name);
     }
 
+    public function viewFile(KycDocument $doc): mixed
+    {
+        abort_unless($doc->user_id === auth()->id() || auth()->user()->isAdmin(), 403);
+        return Storage::disk('local')->response($doc->file_path, $doc->original_name, [], 'inline');
+    }
+
     // ── Admin ─────────────────────────────────────────────────────────────────
 
     public function adminIndex(Request $request): View

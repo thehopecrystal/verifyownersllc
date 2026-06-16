@@ -23,7 +23,7 @@ $statusColors= ['draft'=>'#94a3b8','pending'=>'#f59e0b','in_review'=>'#3b82f6','
             </div>
             <div class="hidden md:flex flex-col items-end gap-2">
                 @if(!auth()->user()->isKycVerified())
-                <a href="{{ route('profile') }}" class="inline-flex items-center gap-2 bg-amber-400 hover:bg-amber-300 text-amber-900 text-xs font-bold px-4 py-2 rounded-full transition-colors shadow">
+                <a href="{{ route('kyc.index') }}" class="inline-flex items-center gap-2 bg-amber-400 hover:bg-amber-300 text-amber-900 text-xs font-bold px-4 py-2 rounded-full transition-colors shadow">
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                     Complete KYC
                 </a>
