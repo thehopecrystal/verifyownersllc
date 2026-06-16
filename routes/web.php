@@ -211,6 +211,14 @@ Route::middleware('auth')->group(function () {
 Route::middleware(['auth', 'verified', 'admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/dashboard', [Admin\DashboardController::class, 'index'])->name('dashboard');
 
+    // Assets
+    Route::get('/assets', [Admin\AssetController::class, 'index'])->name('assets.index');
+    Route::get('/assets/{asset}/edit', [Admin\AssetController::class, 'edit'])->name('assets.edit');
+    Route::put('/assets/{asset}', [Admin\AssetController::class, 'update'])->name('assets.update');
+    Route::post('/assets/{asset}/transfer', [Admin\AssetController::class, 'transferOwner'])->name('assets.transfer');
+    Route::delete('/assets/{asset}', [Admin\AssetController::class, 'destroy'])->name('assets.destroy')->middleware('super_admin');
+    Route::get('/assets/{asset}', [Admin\AssetController::class, 'show'])->name('assets.show');
+
     // Users
     Route::get('/users', [Admin\UserController::class, 'index'])->name('users.index');
     Route::get('/users/{user}', [Admin\UserController::class, 'show'])->name('users.show');
