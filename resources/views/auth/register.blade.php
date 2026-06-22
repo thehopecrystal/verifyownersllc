@@ -99,7 +99,7 @@
             @foreach($plans as $plan)
             @php
                 $isFree    = (float) $plan->price === 0.0;
-                $available = $isFree || $paystackEnabled;
+                $available = $isFree || $paymentEnabled;
                 $isSelected = $available && old('plan_id', $selectedPlanId ?? ($loop->first ? $plan->id : null)) == $plan->id;
             @endphp
             <div class="plan-card rounded-xl border-2 p-3 transition-all
@@ -155,7 +155,7 @@
             </div>
             @endforeach
         </div>
-        @if(!$paystackEnabled && $plans->where('price', '>', 0)->count() > 0)
+        @if(!$paymentEnabled && $plans->where('price', '>', 0)->count() > 0)
         <p class="text-xs text-amber-600 mt-2 flex items-center gap-1">
             <svg class="w-3.5 h-3.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
             Paid plans require an active payment gateway. The admin can enable Paystack in Settings.
@@ -189,7 +189,7 @@
     <button type="submit" class="btn-primary w-full justify-center py-3 text-base">
         @php
             $selectedId  = old('plan_id', $selectedPlanId);
-            $hasPaidPlan = $paystackEnabled && $plans->where('price', '>', 0)->pluck('id')->contains($selectedId);
+            $hasPaidPlan = $paymentEnabled && $plans->where('price', '>', 0)->pluck('id')->contains($selectedId);
         @endphp
         @if($hasPaidPlan)
         Create Account &amp; Pay
@@ -208,7 +208,7 @@
 
 @push('scripts')
 <script>
-const paystackEnabled = {{ $paystackEnabled ? 'true' : 'false' }};
+const paymentEnabled = {{ $paymentEnabled ? 'true' : 'false' }};
 
 function selectPlan(planId, card) {
     // Update hidden input
@@ -232,7 +232,7 @@ function selectPlan(planId, card) {
 
     // Update button text
     const btn = document.querySelector('button[type="submit"]');
-    const isPaid = paystackEnabled && card.dataset.paid === '1';
+    const isPaid = paymentEnabled && card.dataset.paid === '1';
     btn.textContent = isPaid ? 'Create Account & Pay' : 'Create Account';
 }
 

@@ -17,11 +17,24 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class RegisterController extends Controller
 {
+    /**
+     * Return the first payment gateway enabled by the admin, or null if none.
+     * Priority: Paystack → Flutterwave → Stripe.
+     */
+    private function resolveActiveGateway(): ?string
+    {
+        if (Setting::get('paystack_enabled'))    return 'paystack';
+        if (Setting::get('flutterwave_enabled')) return 'flutterwave';
+        if (Setting::get('stripe_enabled'))      return 'stripe';
+        return null;
+    }
+
     public function showForm(Request $request): View
     {
         $referralCode = $request->query('ref');
@@ -29,12 +42,12 @@ class RegisterController extends Controller
             ? User::where('referral_code', $referralCode)->first()
             : null;
 
-        $plans           = SubscriptionPlan::where('is_active', true)->orderBy('sort_order')->get();
-        $selectedPlanId  = $request->query('plan');
-        $captcha         = new CaptchaService();
-        $paystackEnabled = (bool) Setting::get('paystack_enabled');
+        $plans          = SubscriptionPlan::where('is_active', true)->orderBy('sort_order')->get();
+        $selectedPlanId = $request->query('plan');
+        $captcha        = new CaptchaService();
+        $paymentEnabled = $this->resolveActiveGateway() !== null;
 
-        return view('auth.register', compact('referralCode', 'referrer', 'plans', 'selectedPlanId', 'captcha', 'paystackEnabled'));
+        return view('auth.register', compact('referralCode', 'referrer', 'plans', 'selectedPlanId', 'captcha', 'paymentEnabled'));
     }
 
     public function register(Request $request): RedirectResponse
@@ -106,8 +119,11 @@ class RegisterController extends Controller
                 ->first();
         }
 
-        // If a paid plan was somehow selected but Paystack is disabled, fall back to free plan
-        if ($plan && (float) $plan->price > 0 && !Setting::get('paystack_enabled')) {
+        // Determine which gateway the admin has enabled
+        $gateway = $this->resolveActiveGateway();
+
+        // If a paid plan was selected but no payment gateway is enabled, fall back to free plan
+        if ($plan && (float) $plan->price > 0 && !$gateway) {
             $plan = SubscriptionPlan::where('is_active', true)
                 ->where('price', 0)
                 ->orderBy('sort_order')
@@ -126,8 +142,8 @@ class RegisterController extends Controller
             return redirect()->route('verification.notice');
         }
 
-        // Paid plan — create pending subscription and redirect to Paystack
-        if ($plan && (float) $plan->price > 0) {
+        // Paid plan — create pending subscription and route through the active gateway
+        if ($plan && (float) $plan->price > 0 && $gateway) {
             $subscription = UserSubscription::create([
                 'user_id'   => $user->id,
                 'plan_id'   => $plan->id,
@@ -144,35 +160,108 @@ class RegisterController extends Controller
                 'amount'       => $plan->price,
                 'currency'     => 'NGN',
                 'status'       => 'pending',
-                'gateway'      => 'paystack',
+                'gateway'      => $gateway,
                 'description'  => "Subscription: {$plan->name} Plan",
                 'payable_type' => UserSubscription::class,
                 'payable_id'   => $subscription->id,
             ]);
 
-            $paystackResponse = Http::withToken(config('services.paystack.secret'))
-                ->post(config('services.paystack.url') . '/transaction/initialize', [
-                    'email'        => $user->email,
-                    'amount'       => (int) ($plan->price * 100),
-                    'reference'    => $reference,
-                    'callback_url' => route('subscription.callback'),
-                    'metadata'     => [
-                        'user_id'         => $user->id,
-                        'subscription_id' => $subscription->id,
-                        'plan_name'       => $plan->name,
-                        'type'            => 'subscription',
-                    ],
-                ]);
-
-            if ($paystackResponse->successful() && $paystackResponse->json('status')) {
-                return redirect()->away($paystackResponse->json('data.authorization_url'));
-            }
-
-            // Gateway unreachable — account created, subscription pending
-            return redirect()->route('verification.notice')
-                ->with('warning', "Your account was created! However, the payment gateway could not be reached. Your subscription is pending — please contact support with reference: {$reference}");
+            return match ($gateway) {
+                'paystack'    => $this->initiatePaystackPayment($user, $plan, $reference, $subscription),
+                'flutterwave' => $this->initiateFlutterwavePayment($user, $plan, $reference, $subscription),
+                'stripe'      => $this->initiateStripePayment($user, $plan, $reference),
+                default       => redirect()->route('verification.notice')
+                                    ->with('warning', "No supported payment gateway is configured. Contact support with ref: {$reference}"),
+            };
         }
 
         return redirect()->route('verification.notice');
+    }
+
+    // ── Gateway initiators ────────────────────────────────────────────────────
+
+    private function initiatePaystackPayment(User $user, SubscriptionPlan $plan, string $reference, UserSubscription $subscription): RedirectResponse
+    {
+        $response = Http::withToken(config('services.paystack.secret'))
+            ->post(config('services.paystack.url') . '/transaction/initialize', [
+                'email'        => $user->email,
+                'amount'       => (int) ($plan->price * 100),
+                'reference'    => $reference,
+                'callback_url' => route('subscription.callback'),
+                'metadata'     => [
+                    'user_id'         => $user->id,
+                    'subscription_id' => $subscription->id,
+                    'plan_name'       => $plan->name,
+                    'type'            => 'subscription',
+                ],
+            ]);
+
+        if ($response->successful() && $response->json('status')) {
+            return redirect()->away($response->json('data.authorization_url'));
+        }
+
+        Log::error('Paystack subscription init failed', $response->json() ?? []);
+        return redirect()->route('verification.notice')
+            ->with('warning', "Account created! Payment gateway unreachable. Contact support with ref: {$reference}");
+    }
+
+    private function initiateFlutterwavePayment(User $user, SubscriptionPlan $plan, string $reference, UserSubscription $subscription): RedirectResponse
+    {
+        $secret = Setting::getEncrypted('flutterwave_secret_key');
+
+        $response = Http::withToken($secret)
+            ->post('https://api.flutterwave.com/v3/payments', [
+                'tx_ref'       => $reference,
+                'amount'       => (float) $plan->price,
+                'currency'     => 'NGN',
+                'redirect_url' => route('subscription.callback'),
+                'customer'     => ['email' => $user->email, 'name' => $user->name],
+                'customizations' => [
+                    'title'       => 'VerifyOwners Subscription',
+                    'description' => "{$plan->name} Plan",
+                ],
+                'meta' => [
+                    'user_id'         => $user->id,
+                    'subscription_id' => $subscription->id,
+                ],
+            ]);
+
+        if ($response->successful() && $response->json('status') === 'success') {
+            return redirect()->away($response->json('data.link'));
+        }
+
+        Log::error('Flutterwave subscription init failed', $response->json() ?? []);
+        return redirect()->route('verification.notice')
+            ->with('warning', "Account created! Payment gateway unreachable. Contact support with ref: {$reference}");
+    }
+
+    private function initiateStripePayment(User $user, SubscriptionPlan $plan, string $reference): RedirectResponse
+    {
+        $secret = Setting::getEncrypted('stripe_secret');
+
+        // Stripe expects amount in smallest currency unit (kobo for NGN)
+        $response = Http::withBasicAuth($secret, '')
+            ->asForm()
+            ->post('https://api.stripe.com/v1/checkout/sessions', [
+                'mode'                    => 'payment',
+                'client_reference_id'     => $reference,
+                'customer_email'          => $user->email,
+                'success_url'             => route('subscription.callback') . '?session_id={CHECKOUT_SESSION_ID}',
+                'cancel_url'              => route('verification.notice'),
+                'line_items[0][quantity]' => 1,
+                'line_items[0][price_data][currency]'                  => 'ngn',
+                'line_items[0][price_data][unit_amount]'               => (int) ($plan->price * 100),
+                'line_items[0][price_data][product_data][name]'        => "{$plan->name} Subscription Plan",
+                'line_items[0][price_data][product_data][description]' => $plan->description ?? '',
+                'metadata[reference]'                                  => $reference,
+            ]);
+
+        if ($response->successful() && $response->json('url')) {
+            return redirect()->away($response->json('url'));
+        }
+
+        Log::error('Stripe subscription init failed', $response->json() ?? []);
+        return redirect()->route('verification.notice')
+            ->with('warning', "Account created! Payment gateway unreachable. Contact support with ref: {$reference}");
     }
 }
