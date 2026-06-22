@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Asset;
+use App\Models\AuditLog;
 use App\Models\User;
 use App\Models\VerificationRequest;
 use Illuminate\Http\Request;
@@ -32,6 +33,9 @@ class ExportController extends Controller
             ->when($request->role,       fn ($q) => $q->where('role', $request->role))
             ->when($request->kyc_status, fn ($q) => $q->where('kyc_status', $request->kyc_status))
             ->orderByDesc('created_at');
+
+        $rowCount = $query->count();
+        AuditLog::record('data_export', "Exported users CSV: {$rowCount} rows");
 
         $filename = 'users_export_' . now()->format('Ymd_His') . '.csv';
 
@@ -79,6 +83,9 @@ class ExportController extends Controller
             ->when($request->type,      fn ($q) => $q->where('asset_type', $request->type))
             ->orderByDesc('created_at');
 
+        $rowCount = $query->count();
+        AuditLog::record('data_export', "Exported assets CSV: {$rowCount} rows");
+
         $filename = 'assets_export_' . now()->format('Ymd_His') . '.csv';
 
         return response()->streamDownload(function () use ($query) {
@@ -122,6 +129,9 @@ class ExportController extends Controller
             ->when($request->date_to,   fn ($q) => $q->whereDate('created_at', '<=', $request->date_to))
             ->when($request->status,    fn ($q) => $q->where('status', $request->status))
             ->orderByDesc('created_at');
+
+        $rowCount = $query->count();
+        AuditLog::record('data_export', "Exported verifications CSV: {$rowCount} rows");
 
         $filename = 'verifications_export_' . now()->format('Ymd_His') . '.csv';
 

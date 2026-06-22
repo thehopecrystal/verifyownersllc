@@ -175,7 +175,7 @@ class OwnershipTransferController extends Controller
     public function cancel(OwnershipTransferRequest $transfer): RedirectResponse
     {
         abort_unless($transfer->current_owner_id === auth()->id(), 403);
-        abort_unless(in_array($transfer->status, ['draft', 'pending_confirmation']), 403);
+        abort_unless(in_array($transfer->status, ['draft', 'pending_confirmation', 'new_owner_confirmed']), 403);
 
         $transfer->update(['status' => 'cancelled']);
 

@@ -68,7 +68,7 @@ class KycController extends Controller
         abort_unless($doc->user_id === auth()->id() || auth()->user()->isAdmin(), 403);
         $path = Storage::disk('local')->path($doc->file_path);
         abort_unless(file_exists($path), 404);
-        return response()->download($path, $doc->original_name);
+        return response()->download($path, basename($doc->original_name));
     }
 
     public function viewFile(KycDocument $doc): mixed
@@ -81,7 +81,7 @@ class KycController extends Controller
         finfo_close($finfo);
         return response()->file($path, [
             'Content-Type'        => $mime,
-            'Content-Disposition' => 'inline; filename="' . addslashes($doc->original_name) . '"',
+            'Content-Disposition' => "inline; filename*=UTF-8''" . rawurlencode(basename($doc->original_name)),
         ]);
     }
 
@@ -89,6 +89,7 @@ class KycController extends Controller
 
     public function adminIndex(Request $request): View
     {
+        abort_unless(auth()->user()->isAdmin(), 403);
         $query = KycDocument::with(['user', 'reviewer'])->latest();
 
         if ($request->filled('status'))        { $query->where('status', $request->status); }

@@ -22,8 +22,8 @@ class SettingsController extends Controller
             'app_name'                 => ['nullable', 'string', 'max:100'],
             'app_description'          => ['nullable', 'string', 'max:500'],
             'app_email'                => ['nullable', 'email'],
-            'app_phone'                => ['nullable', 'string'],
-            'app_address'              => ['nullable', 'string'],
+            'app_phone'                => ['nullable', 'string', 'max:30'],
+            'app_address'              => ['nullable', 'string', 'max:300'],
             'certificate_search_fee'   => ['nullable', 'numeric', 'min:0', 'max:100000'],
         ]);
 
@@ -37,13 +37,13 @@ class SettingsController extends Controller
         Setting::set('maintenance_mode', $request->boolean('maintenance_mode') ? '1' : '0', 'general');
 
         if ($request->hasFile('logo')) {
-            $request->validate(['logo' => ['image', 'max:2048', 'mimes:png,jpg,jpeg,gif,svg']]);
+            $request->validate(['logo' => ['image', 'max:2048', 'mimes:png,jpg,jpeg,gif']]);
             $path = $request->file('logo')->store('settings', 'public');
             Setting::set('app_logo', $path, 'general');
         }
 
         if ($request->hasFile('favicon')) {
-            $request->validate(['favicon' => ['image', 'max:512', 'mimes:png,ico,jpg,svg']]);
+            $request->validate(['favicon' => ['image', 'max:512', 'mimes:png,ico,jpg']]);
             $path = $request->file('favicon')->store('settings', 'public');
             Setting::set('app_favicon', $path, 'general');
         }

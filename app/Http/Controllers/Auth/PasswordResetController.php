@@ -23,11 +23,9 @@ class PasswordResetController extends Controller
     {
         $request->validate(['email' => ['required', 'email']]);
 
-        $status = Password::sendResetLink($request->only('email'));
+        Password::sendResetLink($request->only('email'));
 
-        return $status === Password::ResetLinkSent
-            ? back()->with('success', __($status))
-            : back()->withErrors(['email' => __($status)]);
+        return back()->with('success', 'If that email is registered, a reset link has been sent.');
     }
 
     public function showResetForm(Request $request, string $token): View

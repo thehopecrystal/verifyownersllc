@@ -7,6 +7,7 @@ use App\Models\OwnershipTransferRequest;
 use App\Models\Payment;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -45,48 +46,48 @@ class EscrowController extends Controller
             return back()->with('error', 'Escrow can only be funded once the new owner has confirmed.');
         }
 
-        // Prevent double-funding
-        $existing = EscrowTransaction::where('transfer_request_id', $transfer->id)
-            ->whereIn('status', ['funded', 'released'])
-            ->first();
+        [$reference, $escrow, $amountKobo] = DB::transaction(function () use ($user, $transfer) {
+            $existing = EscrowTransaction::where('transfer_request_id', $transfer->id)
+                ->whereIn('status', ['funded', 'released'])
+                ->lockForUpdate()
+                ->first();
 
-        if ($existing) {
+            if ($existing) {
+                return [null, null, null];
+            }
+
+            $amount    = $transfer->transfer_amount;
+            $reference = 'VO-ESC-' . strtoupper(Str::random(10));
+
+            $payment = Payment::create([
+                'user_id'      => $user->id,
+                'payable_type' => EscrowTransaction::class,
+                'reference'    => $reference,
+                'amount'       => $amount,
+                'currency'     => $transfer->transfer_currency ?? 'NGN',
+                'status'       => 'pending',
+                'gateway'      => 'paystack',
+                'description'  => "Escrow funding for transfer #{$transfer->reference}",
+            ]);
+
+            $escrow = EscrowTransaction::create([
+                'transfer_request_id' => $transfer->id,
+                'payer_id'            => $user->id,
+                'payee_id'            => $transfer->current_owner_id,
+                'amount'              => $amount,
+                'currency'            => $transfer->transfer_currency ?? 'NGN',
+                'status'              => 'pending',
+                'payment_reference'   => $reference,
+            ]);
+
+            $payment->update(['payable_id' => $escrow->id]);
+
+            return [$reference, $escrow, (int) ($amount * 100)];
+        });
+
+        if ($reference === null) {
             return back()->with('error', 'Escrow is already funded for this transfer.');
         }
-
-        $amount    = $transfer->transfer_amount;
-        $reference = 'VO-ESC-' . strtoupper(Str::random(10));
-
-        // Create pending payment
-        $payment = Payment::create([
-            'user_id'      => $user->id,
-            'payable_type' => EscrowTransaction::class,
-            'reference'    => $reference,
-            'amount'       => $amount,
-            'currency'     => $transfer->transfer_currency ?? 'NGN',
-            'status'       => 'pending',
-            'gateway'      => 'paystack',
-            'description'  => "Escrow funding for transfer #{$transfer->reference}",
-        ]);
-
-        // Create pending escrow record
-        $escrow = EscrowTransaction::create([
-            'transfer_request_id' => $transfer->id,
-            'payer_id'            => $user->id,
-            'payee_id'            => $transfer->current_owner_id,
-            'amount'              => $amount,
-            'currency'            => $transfer->transfer_currency ?? 'NGN',
-            'status'              => 'pending',
-            'payment_reference'   => $reference,
-        ]);
-
-        // Link payment to escrow
-        $payment->update([
-            'payable_id' => $escrow->id,
-        ]);
-
-        // Initialize Paystack payment
-        $amountKobo = (int) ($amount * 100);
 
         $response = Http::withToken(config('services.paystack.secret'))
             ->post(config('services.paystack.url') . '/transaction/initialize', [
@@ -130,27 +131,29 @@ class EscrowController extends Controller
                 ->with('error', 'Payment verification failed or payment was not successful.');
         }
 
-        $data    = $response->json('data');
-        $payment = Payment::where('reference', $reference)->first();
-        $escrow  = EscrowTransaction::where('payment_reference', $reference)->first();
+        $data = $response->json('data');
 
-        if ($payment && $payment->status !== 'success') {
-            $payment->update([
-                'status'            => 'success',
-                'gateway_reference' => $data['id'] ?? null,
-                'gateway_response'  => $data,
-            ]);
-        }
+        DB::transaction(function () use ($reference, $data, $transfer) {
+            $payment = Payment::where('reference', $reference)->lockForUpdate()->first();
+            $escrow  = EscrowTransaction::where('payment_reference', $reference)->lockForUpdate()->first();
 
-        if ($escrow && $escrow->status === 'pending') {
-            $escrow->update([
-                'status'    => 'funded',
-                'funded_at' => now(),
-            ]);
+            if ($payment && $payment->status !== 'success') {
+                $payment->update([
+                    'status'            => 'success',
+                    'gateway_reference' => $data['id'] ?? null,
+                    'gateway_response'  => $data,
+                ]);
+            }
 
-            // Move transfer to in_review
-            $transfer->update(['status' => 'in_review']);
-        }
+            if ($escrow && $escrow->status === 'pending') {
+                $escrow->update([
+                    'status'    => 'funded',
+                    'funded_at' => now(),
+                ]);
+
+                $transfer->update(['status' => 'in_review']);
+            }
+        });
 
         return redirect()->route('escrow.show', $transfer)
             ->with('success', 'Escrow funded successfully. The transfer is now under review.');

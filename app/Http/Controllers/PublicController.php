@@ -39,8 +39,7 @@ class PublicController extends Controller
             'message' => ['required', 'string', 'min:20', 'max:2000'],
         ]);
 
-        // Log for now — swap for Mail::send when SMTP is configured
-        \Illuminate\Support\Facades\Log::info('Contact form submission', $request->only('name','email','subject','message'));
+        \Illuminate\Support\Facades\Log::info('Contact form', ['email_hash' => hash('sha256', $request->input('email'))]);
 
         return back()->with('success', 'Thanks for reaching out! We\'ll get back to you within 24 hours.');
     }

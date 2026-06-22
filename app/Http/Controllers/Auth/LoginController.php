@@ -8,6 +8,7 @@ use App\Models\LoginDevice;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -33,6 +34,7 @@ class LoginController extends Controller
         } else {
             $found = \App\Models\User::where('username', $loginInput)->value('email');
             if (!$found) {
+                Hash::check('dummy', bcrypt('dummy'));
                 throw ValidationException::withMessages([
                     'login' => __('auth.failed'),
                 ]);

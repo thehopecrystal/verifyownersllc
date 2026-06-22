@@ -108,6 +108,20 @@ class CertificateAccessController extends Controller
         DB::transaction(function () use ($user, $certificate, $fee) {
             $payment = null;
 
+            $existingAccess = CertificateAccess::where('user_id', $user->id)
+                ->where('certificate_id', $certificate->id)
+                ->where('status', 'paid')
+                ->lockForUpdate()
+                ->first();
+
+            if ($existingAccess) {
+                throw new \Illuminate\Validation\ValidationException(
+                    validator([], []),
+                    redirect()->route('certificates.access.view', $certificate)
+                        ->with('success', 'You already have access to this certificate.')
+                );
+            }
+
             if ($fee > 0) {
                 $lockedUser = \App\Models\User::where('id', $user->id)->lockForUpdate()->first();
                 if ($lockedUser->wallet_balance < $fee) {

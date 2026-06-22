@@ -10,7 +10,7 @@
         <h3 class="text-sm font-semibold text-gray-800 mb-2">Step 1 — Scan the QR code</h3>
         <p class="text-xs text-gray-500 mb-4">Open your authenticator app (Google Authenticator, Authy, Microsoft Authenticator) and scan the QR code below.</p>
         <div class="flex justify-center p-4 bg-gray-50 border border-gray-200 rounded-xl">
-            <img src="https://chart.googleapis.com/chart?chs=200x200&chld=M|0&cht=qr&chl={{ urlencode($qrCodeUrl) }}"
+            <img src="data:image/svg+xml;base64,{{ $qrCodeSvg }}"
                  alt="QR Code" class="w-48 h-48">
         </div>
     </div>
@@ -20,7 +20,7 @@
         <h3 class="text-sm font-semibold text-gray-800 mb-2">Can't scan? Enter the key manually</h3>
         <div class="flex items-center gap-2 p-3 bg-gray-50 border border-gray-200 rounded-lg">
             <code class="flex-1 font-mono text-sm text-gray-800 tracking-widest break-all">{{ $secret }}</code>
-            <button type="button" onclick="navigator.clipboard.writeText('{{ $secret }}')"
+            <button type="button" onclick="navigator.clipboard.writeText({{ json_encode($secret) }})"
                     class="text-xs text-blue-600 hover:underline flex-shrink-0">Copy</button>
         </div>
         <p class="text-xs text-gray-400 mt-1">Time-based (TOTP), 30-second interval</p>

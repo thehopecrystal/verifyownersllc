@@ -11,13 +11,17 @@ use Illuminate\View\View;
 class InvoiceController extends Controller
 {
     /**
-     * List authenticated user's invoices.
+     * List invoices. Admins see all users' invoices; regular users see only their own.
      */
     public function index(): View
     {
-        $invoices = Invoice::where('user_id', auth()->id())
-            ->latest()
-            ->paginate(20);
+        if (auth()->user()->isAdmin()) {
+            $invoices = Invoice::with('user')->latest()->paginate(20);
+        } else {
+            $invoices = Invoice::where('user_id', auth()->id())
+                ->latest()
+                ->paginate(20);
+        }
 
         return view('invoices.index', compact('invoices'));
     }

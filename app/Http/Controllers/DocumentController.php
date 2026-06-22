@@ -17,7 +17,7 @@ class DocumentController extends Controller
     public function upload(Request $request): RedirectResponse
     {
         $request->validate([
-            'file'              => ['required', 'file', 'max:10240', 'mimes:pdf,jpg,jpeg,png,doc,docx'],
+            'file'              => ['required', 'file', 'max:5120', 'mimes:pdf,jpg,jpeg,png,doc,docx'],
             'document_type'     => ['required', 'in:title_deed,survey_plan,certificate_of_occupancy,vehicle_license,proof_of_purchase,insurance_certificate,id_card,passport,utility_bill,court_order,affidavit,receipt,invoice,other'],
             'name'              => ['required', 'string', 'max:255'],
             'documentable_type' => ['required', 'in:asset,transfer'],
@@ -38,7 +38,7 @@ class DocumentController extends Controller
 
         // Verify actual file content using finfo — prevents extension-spoofed uploads
         $allowedMimes = [
-            'application/pdf', 'image/jpeg', 'image/png', 'image/gif',
+            'application/pdf', 'image/jpeg', 'image/png',
             'application/msword',
             'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
         ];

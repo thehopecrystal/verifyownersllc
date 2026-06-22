@@ -79,6 +79,7 @@ class SubscriptionController extends Controller
         }
 
         if ($status !== 'successful' || !$transactionId) {
+            Log::info("Flutterwave subscription payment not completed. tx_ref: {$txRef}, transaction_id: {$transactionId}, status: {$status}");
             return redirect()->route('verification.notice')
                 ->with('warning', 'Payment was not completed. Your account is active — contact support to activate your plan.');
         }
@@ -135,6 +136,21 @@ class SubscriptionController extends Controller
             $payment = Payment::where('reference', $reference)->lockForUpdate()->first();
 
             if (!$payment || $payment->status === 'success') {
+                return;
+            }
+
+            // Resolve the amount paid from gateway-specific data structures.
+            // Paystack returns amounts in kobo (integer); divide by 100 to get NGN.
+            // Flutterwave and Stripe return amounts in the major currency unit.
+            $paidAmount = match ($payment->gateway) {
+                'paystack'    => isset($gatewayData['amount']) ? (float) $gatewayData['amount'] / 100 : null,
+                'flutterwave' => isset($gatewayData['amount']) ? (float) $gatewayData['amount'] : null,
+                'stripe'      => isset($gatewayData['amount_total']) ? (float) $gatewayData['amount_total'] / 100 : null,
+                default       => null,
+            };
+
+            if ($paidAmount === null || $paidAmount < (float) $payment->amount) {
+                Log::error("Subscription payment amount mismatch for reference {$reference}. Expected: {$payment->amount}, Got: {$paidAmount}, Gateway: {$payment->gateway}");
                 return;
             }
 

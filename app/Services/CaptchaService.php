@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Setting;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -43,6 +44,12 @@ class CaptchaService
             return false;
         }
 
+        $cacheKey = 'captcha_seen:' . hash('sha256', $token);
+
+        if (Cache::has($cacheKey)) {
+            return false;
+        }
+
         try {
             if ($driver === 'hcaptcha') {
                 $secret = Setting::getEncrypted('hcaptcha_secret_key');
@@ -51,7 +58,11 @@ class CaptchaService
                     'response' => $token,
                     'remoteip' => $request->ip(),
                 ]);
-                return $response->successful() && $response->json('success') === true;
+                $success = $response->successful() && $response->json('success') === true;
+                if ($success) {
+                    Cache::put($cacheKey, 1, now()->addMinutes(5));
+                }
+                return $success;
             }
 
             if ($driver === 'recaptcha') {
@@ -61,10 +72,18 @@ class CaptchaService
                     'response' => $token,
                     'remoteip' => $request->ip(),
                 ]);
-                return $response->successful() && $response->json('success') === true;
+                $success = $response->successful() && $response->json('success') === true;
+                if ($success) {
+                    Cache::put($cacheKey, 1, now()->addMinutes(5));
+                }
+                return $success;
             }
         } catch (\Exception $e) {
-            Log::warning('Captcha verification error: ' . $e->getMessage());
+            Log::warning('Captcha provider unreachable: ' . $e->getMessage());
+            if (config('app.captcha_fail_open', false)) {
+                Log::warning('captcha_fail_open is enabled — allowing request through despite provider outage');
+                return true;
+            }
             return false;
         }
 

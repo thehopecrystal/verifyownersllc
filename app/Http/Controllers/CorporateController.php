@@ -131,6 +131,8 @@ class CorporateController extends Controller
     {
         $this->authorizeAdminAccess($account);
 
+        abort_unless($member->corporate_account_id === $account->id, 403);
+
         // Cannot remove the account owner
         if ($member->user_id === $account->owner_id) {
             return back()->with('error', 'The account owner cannot be removed.');

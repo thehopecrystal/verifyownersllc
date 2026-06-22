@@ -14,7 +14,9 @@
       "PowerShell(& \"c:\\\\xampp\\\\mysql\\\\bin\\\\mysql.exe\" -u root verifyowners -e \"SELECT key, LEFT\\(value,40\\) as value, \\\\`group\\\\` FROM settings WHERE \\\\`group\\\\` IN \\('payment','auth'\\) ORDER BY \\\\`group\\\\`, key;\" 2>&1)",
       "PowerShell(& \"c:\\\\xampp\\\\mysql\\\\bin\\\\mysql.exe\" -u root verifyowners -e \"SELECT \\\\`key\\\\`, LEFT\\(\\\\`value\\\\`,40\\) as val, \\\\`group\\\\` FROM settings WHERE \\\\`group\\\\` IN \\('payment','auth'\\) ORDER BY \\\\`group\\\\`, \\\\`key\\\\`;\" 2>&1)",
       "PowerShell(php artisan optimize:clear 2>&1)",
-      "Bash(php artisan tinker --no-interaction '--execute= *)"
+      "Bash(php artisan tinker --no-interaction '--execute= *)",
+      "PowerShell(mysql -u root -e \"SELECT @@collation_database, @@collation_server;\" 2>&1)",
+      "Bash(\"C:/xampp/mysql/bin/mysql.exe\" -u root --batch -e \"SELECT @@collation_database, @@collation_server, @@character_set_database;\")"
     ]
   }
 }

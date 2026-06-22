@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin;
 use App\Http\Controllers\AgentController;
 use App\Http\Controllers\AssetController;
 use App\Http\Controllers\AssetSearchController;
+use App\Http\Controllers\Auth\SensitiveOpController;
 use App\Http\Controllers\Auth\TwoFactorController;
 use App\Http\Controllers\CorporateController;
 use App\Http\Controllers\EscrowController;
@@ -70,6 +71,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/two-factor/setup',   [TwoFactorController::class, 'setup'])->name('two-factor.setup');
     Route::post('/two-factor/enable', [TwoFactorController::class, 'enable'])->name('two-factor.enable');
     Route::post('/two-factor/disable',[TwoFactorController::class, 'disable'])->name('two-factor.disable');
+    Route::get('/sensitive-op/verify',  [SensitiveOpController::class, 'showVerify'])->name('sensitive-op.verify');
+    Route::post('/sensitive-op/verify', [SensitiveOpController::class, 'verify'])->name('sensitive-op.verify.post')->middleware('throttle:10,1');
 });
 
 // Subscription callback — auth only, NOT verified (user registers then pays before verifying email)
@@ -80,7 +83,7 @@ Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'showForm'])->name('login');
     Route::post('/login', [LoginController::class, 'login'])->middleware('throttle:10,1');
     Route::get('/register', [RegisterController::class, 'showForm'])->name('register');
-    Route::post('/register', [RegisterController::class, 'register'])->middleware('throttle:5,1');
+    Route::post('/register', [RegisterController::class, 'register'])->middleware('throttle:3,1');
     Route::get('/forgot-password', [PasswordResetController::class, 'showForgotForm'])->name('password.request');
     Route::post('/forgot-password', [PasswordResetController::class, 'sendResetLink'])->name('password.email')->middleware('throttle:5,1');
     Route::get('/reset-password/{token}', [PasswordResetController::class, 'showResetForm'])->name('password.reset');
@@ -99,7 +102,7 @@ Route::middleware('auth')->group(function () {
         ->middleware(['throttle:6,1'])->name('verification.send');
 
     // Verified user routes
-    Route::middleware(['verified'])->group(function () {
+    Route::middleware(['verified', 'two_factor', 'subscription_required'])->group(function () {
         // Dashboard
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
@@ -142,7 +145,7 @@ Route::middleware('auth')->group(function () {
         // Ownership Transfers
         Route::get('/transfers', [OwnershipTransferController::class, 'index'])->name('transfers.index');
         Route::get('/transfers/create/{asset}', [OwnershipTransferController::class, 'create'])->name('transfers.create');
-        Route::post('/transfers/{asset}', [OwnershipTransferController::class, 'store'])->name('transfers.store')->middleware('two_factor');
+        Route::post('/transfers/{asset}', [OwnershipTransferController::class, 'store'])->name('transfers.store')->middleware('two_factor:sensitive');
         Route::get('/transfers/{transfer}', [OwnershipTransferController::class, 'show'])->name('transfers.show');
         Route::post('/transfers/{transfer}/cancel', [OwnershipTransferController::class, 'cancel'])->name('transfers.cancel');
 
@@ -158,7 +161,7 @@ Route::middleware('auth')->group(function () {
 
         // Certificate access (fee-gated)
         Route::get('/certificates/{certificate}/access/request', [CertificateAccessController::class, 'requestAccess'])->name('certificates.access.request');
-        Route::post('/certificates/{certificate}/access/purchase', [CertificateAccessController::class, 'purchase'])->name('certificates.access.purchase')->middleware('two_factor');
+        Route::post('/certificates/{certificate}/access/purchase', [CertificateAccessController::class, 'purchase'])->name('certificates.access.purchase')->middleware('two_factor:sensitive');
         Route::get('/certificates/{certificate}/access/view', [CertificateAccessController::class, 'view'])->name('certificates.access.view');
         Route::get('/certificates/{certificate}/access/download', [CertificateAccessController::class, 'download'])->name('certificates.access.download');
 
@@ -174,19 +177,19 @@ Route::middleware('auth')->group(function () {
 
         // ── Wallet ────────────────────────────────────────────────────────────
         Route::get('/wallet', [WalletController::class, 'index'])->name('wallet.index');
-        Route::post('/wallet/topup', [WalletController::class, 'topup'])->name('wallet.topup')->middleware(['two_factor', 'throttle:10,1']);
-        Route::get('/wallet/callback', [WalletController::class, 'callback'])->name('wallet.callback');
+        Route::post('/wallet/topup', [WalletController::class, 'topup'])->name('wallet.topup')->middleware(['two_factor:sensitive', 'throttle:10,1']);
+        Route::get('/wallet/callback', [WalletController::class, 'callback'])->name('wallet.callback')->middleware('throttle:10,1');
         Route::post('/wallet/bank-transfer', [WalletController::class, 'bankTransferSubmit'])->name('wallet.bank-transfer')->middleware('throttle:5,1');
 
         // ── Paystack (initialize + verify) ────────────────────────────────────
         Route::post('/paystack/initialize', [PaystackController::class, 'initializePayment'])->name('paystack.initialize');
-        Route::get('/paystack/verify/{reference}', [PaystackController::class, 'verifyPayment'])->name('paystack.verify');
+        Route::get('/paystack/verify/{reference}', [PaystackController::class, 'verifyPayment'])->name('paystack.verify')->middleware('throttle:10,1');
 
         // ── Escrow ────────────────────────────────────────────────────────────
         Route::get('/escrow/{transfer}', [EscrowController::class, 'show'])->name('escrow.show');
-        Route::post('/escrow/{transfer}/fund', [EscrowController::class, 'fund'])->name('escrow.fund')->middleware('two_factor');
-        Route::get('/escrow/{transfer}/callback', [EscrowController::class, 'fundCallback'])->name('escrow.fund.callback');
-        Route::post('/escrow/{transfer}/release', [EscrowController::class, 'release'])->name('escrow.release');
+        Route::post('/escrow/{transfer}/fund', [EscrowController::class, 'fund'])->name('escrow.fund')->middleware('two_factor:sensitive');
+        Route::get('/escrow/{transfer}/callback', [EscrowController::class, 'fundCallback'])->name('escrow.fund.callback')->middleware('throttle:10,1');
+        Route::post('/escrow/{transfer}/release', [EscrowController::class, 'release'])->name('escrow.release')->middleware('two_factor:sensitive');
         Route::post('/escrow/{transfer}/dispute', [EscrowController::class, 'dispute'])->name('escrow.dispute')->middleware('throttle:3,60');
 
         // ── Agent Portal ──────────────────────────────────────────────────────
@@ -210,7 +213,7 @@ Route::middleware('auth')->group(function () {
 });
 
 // Admin routes
-Route::middleware(['auth', 'verified', 'admin'])->prefix('admin')->name('admin.')->group(function () {
+Route::middleware(['auth', 'verified', 'admin'])->prefix(env('ADMIN_PATH', 'admin'))->name('admin.')->group(function () {
     Route::get('/dashboard', [Admin\DashboardController::class, 'index'])->name('dashboard');
 
     // Assets

@@ -2,6 +2,8 @@
 
 use App\Http\Middleware\ActiveUserMiddleware;
 use App\Http\Middleware\AdminMiddleware;
+use App\Http\Middleware\SecurityHeaders;
+use App\Http\Middleware\SubscriptionRequiredMiddleware;
 use App\Http\Middleware\SuperAdminMiddleware;
 use App\Http\Middleware\TwoFactorMiddleware;
 use Illuminate\Foundation\Application;
@@ -20,13 +22,15 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
-            'admin'       => AdminMiddleware::class,
-            'super_admin' => SuperAdminMiddleware::class,
-            'active_user' => ActiveUserMiddleware::class,
-            'two_factor'  => TwoFactorMiddleware::class,
+            'admin'                 => AdminMiddleware::class,
+            'super_admin'           => SuperAdminMiddleware::class,
+            'active_user'           => ActiveUserMiddleware::class,
+            'two_factor'            => TwoFactorMiddleware::class,
+            'subscription_required' => SubscriptionRequiredMiddleware::class,
         ]);
 
         $middleware->web(append: [
+            SecurityHeaders::class,
             ActiveUserMiddleware::class,
         ]);
 

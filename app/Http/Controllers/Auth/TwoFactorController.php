@@ -3,6 +3,10 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use BaconQrCode\Renderer\Image\SvgImageBackEnd;
+use BaconQrCode\Renderer\ImageRenderer;
+use BaconQrCode\Renderer\RendererStyle\RendererStyle;
+use BaconQrCode\Writer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -48,7 +52,11 @@ class TwoFactorController extends Controller
 
         $qrCodeUrl = $google2fa->getQRCodeUrl(config('app.name'), auth()->user()->email, $secret);
 
-        return view('auth.two-factor-setup', compact('secret', 'qrCodeUrl'));
+        $renderer  = new ImageRenderer(new RendererStyle(200), new SvgImageBackEnd());
+        $writer    = new Writer($renderer);
+        $qrCodeSvg = base64_encode($writer->writeString($qrCodeUrl));
+
+        return view('auth.two-factor-setup', compact('secret', 'qrCodeSvg'));
     }
 
     public function enable(Request $request): RedirectResponse

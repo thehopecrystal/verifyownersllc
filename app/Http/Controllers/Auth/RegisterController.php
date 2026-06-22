@@ -56,7 +56,7 @@ class RegisterController extends Controller
             'name'          => ['required', 'string', 'max:255'],
             'username'      => ['required', 'string', 'min:3', 'max:30', 'unique:users,username', 'regex:/^[a-z0-9_]+$/'],
             'email'         => ['required', 'string', 'email', 'max:255', 'unique:users'],
-            'phone'         => ['required', 'string', 'max:20'],
+            'phone'         => ['required', 'string', 'max:20', 'regex:/^[\+]?[\d\s\-\(\)]{7,20}$/'],
             'password'      => ['required', 'string', 'min:8', 'confirmed'],
             'terms'         => ['required', 'accepted'],
             'referral_code' => ['nullable', 'string', 'exists:users,referral_code'],

@@ -162,6 +162,11 @@ class AssetController extends Controller
             'model' => ['required', 'string'],
             'serial_number' => ['nullable', 'string'],
             'imei' => ['nullable', 'string'],
+            'color' => ['nullable', 'string', 'max:50'],
+            'storage_capacity' => ['nullable', 'string', 'max:50'],
+            'purchase_date' => ['nullable', 'date'],
+            'warranty_expiry' => ['nullable', 'date'],
+            'purchase_price' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
         ]);
 
         $asset = Asset::create([
@@ -197,6 +202,10 @@ class AssetController extends Controller
     public function show(Asset $asset): View
     {
         abort_unless($asset->user_id === auth()->id() || auth()->user()->isAdmin(), 403);
+
+        if (auth()->user()->isAdmin() && $asset->user_id !== auth()->id()) {
+            AuditLog::record('admin_asset_view', "Admin viewed asset: {$asset->asset_number}", $asset);
+        }
 
         $asset->load([
             'vehicle', 'electronics', 'landProperty', 'building',
