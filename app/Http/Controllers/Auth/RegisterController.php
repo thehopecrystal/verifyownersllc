@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Payment;
 use App\Models\Referral;
+use App\Models\Setting;
 use App\Models\SubscriptionPlan;
 use App\Models\User;
 use App\Models\UserSubscription;
@@ -28,11 +29,12 @@ class RegisterController extends Controller
             ? User::where('referral_code', $referralCode)->first()
             : null;
 
-        $plans          = SubscriptionPlan::where('is_active', true)->orderBy('sort_order')->get();
-        $selectedPlanId = $request->query('plan');
-        $captcha        = new CaptchaService();
+        $plans           = SubscriptionPlan::where('is_active', true)->orderBy('sort_order')->get();
+        $selectedPlanId  = $request->query('plan');
+        $captcha         = new CaptchaService();
+        $paystackEnabled = (bool) Setting::get('paystack_enabled');
 
-        return view('auth.register', compact('referralCode', 'referrer', 'plans', 'selectedPlanId', 'captcha'));
+        return view('auth.register', compact('referralCode', 'referrer', 'plans', 'selectedPlanId', 'captcha', 'paystackEnabled'));
     }
 
     public function register(Request $request): RedirectResponse
@@ -98,6 +100,14 @@ class RegisterController extends Controller
 
         // Default to the lowest-priced free plan if none selected
         if (!$plan) {
+            $plan = SubscriptionPlan::where('is_active', true)
+                ->where('price', 0)
+                ->orderBy('sort_order')
+                ->first();
+        }
+
+        // If a paid plan was somehow selected but Paystack is disabled, fall back to free plan
+        if ($plan && (float) $plan->price > 0 && !Setting::get('paystack_enabled')) {
             $plan = SubscriptionPlan::where('is_active', true)
                 ->where('price', 0)
                 ->orderBy('sort_order')

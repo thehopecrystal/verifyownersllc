@@ -98,13 +98,14 @@
         <div class="space-y-2">
             @foreach($plans as $plan)
             @php
-                $isFree = (float) $plan->price === 0.0;
-                $isSelected = old('plan_id', $selectedPlanId ?? ($loop->first ? $plan->id : null)) == $plan->id;
+                $isFree    = (float) $plan->price === 0.0;
+                $available = $isFree || $paystackEnabled;
+                $isSelected = $available && old('plan_id', $selectedPlanId ?? ($loop->first ? $plan->id : null)) == $plan->id;
             @endphp
-            <div class="plan-card cursor-pointer rounded-xl border-2 p-3 transition-all
-                        {{ $isSelected ? 'border-blue-500 bg-blue-50' : 'border-gray-200 bg-white hover:border-blue-300' }}"
+            <div class="plan-card rounded-xl border-2 p-3 transition-all
+                        {{ !$available ? 'opacity-50 cursor-not-allowed border-gray-200 bg-gray-50' : ($isSelected ? 'cursor-pointer border-blue-500 bg-blue-50' : 'cursor-pointer border-gray-200 bg-white hover:border-blue-300') }}"
                  data-plan-id="{{ $plan->id }}"
-                 onclick="selectPlan({{ $plan->id }}, this)">
+                 {{ $available ? "onclick=\"selectPlan({$plan->id}, this)\"" : '' }}>
                 <div class="flex items-center justify-between">
                     <div class="flex items-center gap-3 min-w-0">
                         <div class="plan-radio w-4 h-4 rounded-full border-2 flex-shrink-0 flex items-center justify-center
@@ -116,11 +117,15 @@
                                 {{ $plan->name }}
                                 @if($isFree)
                                 <span class="text-xs bg-green-100 text-green-700 font-medium px-1.5 py-0.5 rounded-full">Free</span>
+                                @elseif(!$available)
+                                <span class="text-xs bg-gray-100 text-gray-500 font-medium px-1.5 py-0.5 rounded-full">Unavailable</span>
                                 @elseif($plan->priority_verification)
                                 <span class="text-xs bg-amber-100 text-amber-700 font-medium px-1.5 py-0.5 rounded-full">Popular</span>
                                 @endif
                             </div>
-                            @if($plan->description)
+                            @if(!$available)
+                            <p class="text-xs text-gray-400 mt-0.5">Online payment not currently enabled</p>
+                            @elseif($plan->description)
                             <p class="text-xs text-gray-500 mt-0.5 truncate">{{ $plan->description }}</p>
                             @endif
                         </div>
@@ -129,7 +134,7 @@
                         @if($isFree)
                         <div class="font-bold text-green-600 text-sm">Free</div>
                         @else
-                        <div class="font-bold text-blue-700 text-sm">₦{{ number_format($plan->price) }}</div>
+                        <div class="font-bold {{ $available ? 'text-blue-700' : 'text-gray-400' }} text-sm">₦{{ number_format($plan->price) }}</div>
                         <div class="text-xs text-gray-400">{{ $plan->duration_days }}-day plan</div>
                         @endif
                     </div>
@@ -150,6 +155,12 @@
             </div>
             @endforeach
         </div>
+        @if(!$paystackEnabled && $plans->where('price', '>', 0)->count() > 0)
+        <p class="text-xs text-amber-600 mt-2 flex items-center gap-1">
+            <svg class="w-3.5 h-3.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+            Paid plans require an active payment gateway. The admin can enable Paystack in Settings.
+        </p>
+        @endif
         @error('plan_id')<p class="text-xs text-red-600 mt-1">{{ $message }}</p>@enderror
     </div>
     @endif
@@ -177,7 +188,8 @@
 
     <button type="submit" class="btn-primary w-full justify-center py-3 text-base">
         @php
-            $hasPaidPlan = $plans->where('price', '>', 0)->pluck('id')->contains(old('plan_id', $selectedPlanId));
+            $selectedId  = old('plan_id', $selectedPlanId);
+            $hasPaidPlan = $paystackEnabled && $plans->where('price', '>', 0)->pluck('id')->contains($selectedId);
         @endphp
         @if($hasPaidPlan)
         Create Account &amp; Pay
@@ -196,12 +208,14 @@
 
 @push('scripts')
 <script>
+const paystackEnabled = {{ $paystackEnabled ? 'true' : 'false' }};
+
 function selectPlan(planId, card) {
     // Update hidden input
     document.getElementById('plan_id_input').value = planId;
 
-    // Reset all cards
-    document.querySelectorAll('.plan-card').forEach(c => {
+    // Reset selectable cards only
+    document.querySelectorAll('.plan-card:not(.cursor-not-allowed)').forEach(c => {
         c.classList.remove('border-blue-500', 'bg-blue-50');
         c.classList.add('border-gray-200', 'bg-white');
         c.querySelector('.plan-radio').classList.remove('border-blue-500');
@@ -218,7 +232,7 @@ function selectPlan(planId, card) {
 
     // Update button text
     const btn = document.querySelector('button[type="submit"]');
-    const isPaid = card.dataset.paid === '1';
+    const isPaid = paystackEnabled && card.dataset.paid === '1';
     btn.textContent = isPaid ? 'Create Account & Pay' : 'Create Account';
 }
 
