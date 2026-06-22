@@ -9,6 +9,7 @@ use App\Http\Controllers\CorporateController;
 use App\Http\Controllers\EscrowController;
 use App\Http\Controllers\PaystackController;
 use App\Http\Controllers\PublicController;
+use App\Http\Controllers\SubscriptionController;
 use App\Http\Controllers\Auth\EmailVerificationController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
@@ -70,6 +71,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/two-factor/enable', [TwoFactorController::class, 'enable'])->name('two-factor.enable');
     Route::post('/two-factor/disable',[TwoFactorController::class, 'disable'])->name('two-factor.disable');
 });
+
+// Subscription callback — auth only, NOT verified (user registers then pays before verifying email)
+Route::middleware('auth')->get('/subscription/callback', [SubscriptionController::class, 'callback'])->name('subscription.callback');
 
 // Auth routes (guests only)
 Route::middleware('guest')->group(function () {
@@ -307,5 +311,7 @@ Route::middleware(['auth', 'verified', 'admin'])->prefix('admin')->name('admin.'
 
         Route::put('/plans/{plan}', [Admin\PlanController::class, 'update'])->name('plans.update');
         Route::post('/plans/{plan}/toggle', [Admin\PlanController::class, 'toggleActive'])->name('plans.toggle');
+
+        Route::post('/settings/captcha', [Admin\SettingsController::class, 'updateCaptcha'])->name('settings.captcha');
     });
 });

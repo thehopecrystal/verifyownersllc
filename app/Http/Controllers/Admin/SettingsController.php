@@ -146,6 +146,36 @@ class SettingsController extends Controller
         return back()->with('success', 'SMTP settings saved.')->with('active_tab', 'smtp');
     }
 
+    public function updateCaptcha(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'captcha_driver'       => ['required', 'in:none,hcaptcha,recaptcha'],
+            'hcaptcha_site_key'    => ['nullable', 'string', 'max:200'],
+            'hcaptcha_secret_key'  => ['nullable', 'string', 'max:200'],
+            'recaptcha_site_key'   => ['nullable', 'string', 'max:200'],
+            'recaptcha_secret_key' => ['nullable', 'string', 'max:200'],
+        ]);
+
+        $driver = $request->input('captcha_driver', 'none');
+        Setting::set('captcha_driver', $driver, 'security');
+
+        if ($request->filled('hcaptcha_site_key')) {
+            Setting::set('hcaptcha_site_key', $request->input('hcaptcha_site_key'), 'security');
+        }
+        if ($request->filled('hcaptcha_secret_key')) {
+            Setting::setEncrypted('hcaptcha_secret_key', $request->input('hcaptcha_secret_key'), 'security');
+        }
+        if ($request->filled('recaptcha_site_key')) {
+            Setting::set('recaptcha_site_key', $request->input('recaptcha_site_key'), 'security');
+        }
+        if ($request->filled('recaptcha_secret_key')) {
+            Setting::setEncrypted('recaptcha_secret_key', $request->input('recaptcha_secret_key'), 'security');
+        }
+
+        AuditLog::record('settings_updated', "Captcha settings updated. Driver: {$driver}");
+        return back()->with('success', 'Captcha settings saved.')->with('active_tab', 'captcha');
+    }
+
     // Legacy aliases kept for existing routes
     public function update(Request $request): RedirectResponse    { return $this->updateGeneral($request); }
     public function smtpUpdate(Request $request): RedirectResponse{ return $this->updateSmtp($request); }

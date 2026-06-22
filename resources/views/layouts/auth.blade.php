@@ -8,6 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @stack('head')
 </head>
 <body class="bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 min-h-screen font-sans flex items-center justify-center p-4">
 
@@ -54,5 +55,6 @@
         &copy; {{ date('Y') }} VerifyOwners. All rights reserved.
     </p>
 </div>
+@stack('scripts')
 </body>
 </html>
