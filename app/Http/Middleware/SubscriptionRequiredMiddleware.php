@@ -13,8 +13,8 @@ class SubscriptionRequiredMiddleware
         $user = auth()->user();
 
         if ($user && !$user->isAdmin() && !$user->subscription()->exists()) {
-            return redirect()->route('verification.notice')
-                ->with('error', 'An active subscription is required to access this area.');
+            return redirect()->route('pricing')
+                ->with('warning', 'A subscription is required to access this area. Please choose a plan.');
         }
 
         return $next($request);
