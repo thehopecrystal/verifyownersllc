@@ -32,6 +32,7 @@ class RegisterController extends Controller
         if (Setting::get('paystack_enabled'))    return 'paystack';
         if (Setting::get('flutterwave_enabled')) return 'flutterwave';
         if (Setting::get('stripe_enabled'))      return 'stripe';
+        if (Setting::get('bank_transfer_enabled')) return 'bank_transfer';
         return null;
     }
 
@@ -170,8 +171,8 @@ class RegisterController extends Controller
                 'paystack'    => $this->initiatePaystackPayment($user, $plan, $reference, $subscription),
                 'flutterwave' => $this->initiateFlutterwavePayment($user, $plan, $reference, $subscription),
                 'stripe'      => $this->initiateStripePayment($user, $plan, $reference),
-                default       => redirect()->route('verification.notice')
-                                    ->with('warning', "No supported payment gateway is configured. Contact support with ref: {$reference}"),
+                'bank_transfer' => redirect()->route('bank-transfer.instructions', $reference)
+                                    ->with('info', "Please complete your bank transfer to activate your {$plan->name} plan."),
             };
         }
 

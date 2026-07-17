@@ -174,4 +174,19 @@ class SubscriptionController extends Controller
             }
         });
     }
+
+    /**
+     * Show bank transfer instructions for subscription payment.
+     */
+    public function bankTransferInstructions(string $reference)
+    {
+        $payment = Payment::where('reference', $reference)
+            ->where('user_id', auth()->id())
+            ->where('status', 'pending')
+            ->firstOrFail();
+
+        $plan = $payment->payable->plan ?? null;
+
+        return view('subscriptions.bank-transfer-instructions', compact('payment', 'plan'));
+    }
 }

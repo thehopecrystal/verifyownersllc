@@ -78,6 +78,9 @@ Route::middleware('auth')->group(function () {
 // Subscription callback — auth only, NOT verified (user registers then pays before verifying email)
 Route::middleware('auth')->get('/subscription/callback', [SubscriptionController::class, 'callback'])->name('subscription.callback');
 
+// Bank transfer instructions for subscription
+Route::middleware('auth')->get('/bank-transfer/instructions/{reference}', [SubscriptionController::class, 'bankTransferInstructions'])->name('bank-transfer.instructions');
+
 // Auth routes (guests only)
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'showForm'])->name('login');
