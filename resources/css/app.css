@@ -199,3 +199,131 @@
 /* Theme toggle */
 .dark .theme-toggle { color: rgb(148 163 184); }
 .dark .theme-toggle:hover { color: rgb(243 244 246); background-color: rgb(51 65 85); }
+
+/* ── Auth Page Enhancements ── */
+
+/* Auth card glassmorphism */
+.auth-card {
+    @apply bg-white/95 dark:bg-slate-800/95 backdrop-blur-xl rounded-2xl shadow-2xl p-8 border border-white/20 dark:border-slate-700/50;
+}
+
+/* Form input with icon */
+.form-input-icon {
+    @apply w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition bg-white;
+}
+
+/* Password visibility toggle */
+.password-toggle {
+    @apply absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer;
+}
+
+/* Toggle switch */
+.toggle-switch {
+    @apply relative inline-flex h-5 w-9 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2;
+}
+.toggle-switch-active {
+    @apply bg-blue-600;
+}
+.toggle-switch-inactive {
+    @apply bg-gray-200;
+}
+.toggle-switch-dot {
+    @apply inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out;
+}
+.toggle-switch-dot-active {
+    @apply translate-x-4;
+}
+
+/* Social login buttons */
+.btn-social {
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium rounded-lg border transition-all duration-200;
+}
+.btn-social-google {
+    @apply bg-white hover:bg-gray-50 text-gray-700 border-gray-300;
+}
+.btn-social-facebook {
+    @apply bg-blue-600 hover:bg-blue-700 text-white border-transparent;
+}
+
+/* Password strength indicator */
+.password-strength {
+    @apply h-1.5 w-full rounded-full bg-gray-200 mt-2 overflow-hidden;
+}
+.password-strength-bar {
+    @apply h-full rounded-full transition-all duration-300;
+}
+.strength-weak { @apply bg-red-500 w-1/4; }
+.strength-fair { @apply bg-yellow-500 w-2/4; }
+.strength-good { @apply bg-emerald-500 w-3/4; }
+.strength-strong { @apply bg-green-500 w-full; }
+
+/* 2FA code input */
+.code-input {
+    @apply w-full flex gap-2 justify-center;
+}
+.code-input input {
+    @apply w-12 h-12 text-center text-2xl font-bold border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition bg-white;
+}
+
+/* Multi-step form */
+.form-step {
+    @apply space-y-5;
+}
+.form-step.hidden {
+    @apply hidden;
+}
+
+/* Step indicator */
+.step-indicator {
+    @apply flex items-center justify-center mb-6;
+}
+.step-indicator-item {
+    @apply flex items-center;
+}
+.step-indicator-item:not(:last-child)::after {
+    @apply content-[''] w-12 h-0.5 bg-gray-200 mx-2;
+}
+.step-indicator-item.active .step-indicator-circle {
+    @apply bg-blue-600 text-white;
+}
+.step-indicator-item.completed .step-indicator-circle {
+    @apply bg-green-600 text-white;
+}
+.step-indicator-circle {
+    @apply w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold bg-gray-200 text-gray-500;
+}
+
+/* Animation utilities */
+.animate-fade-in {
+    animation: fadeIn 0.3s ease-in-out;
+}
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* Auth page dark mode overrides */
+.dark .auth-card {
+    background-color: rgb(30 41 59 / 0.95);
+    border-color: rgb(51 65 85 / 0.5);
+}
+.dark .form-input-icon {
+    background-color: rgb(51 65 85);
+    border-color: rgb(71 85 105);
+    color: rgb(243 244 246);
+}
+.dark .code-input input {
+    background-color: rgb(51 65 85);
+    border-color: rgb(71 85 105);
+    color: rgb(243 244 246);
+}
+.dark .password-strength {
+    background-color: rgb(71 85 105);
+}
+.dark .step-indicator-item:not(:last-child)::after {
+    background-color: rgb(71 85 105);
+}
+.dark .step-indicator-circle {
+    background-color: rgb(71 85 105);
+    color: rgb(148 163 184);
+}
