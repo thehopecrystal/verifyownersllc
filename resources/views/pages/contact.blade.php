@@ -21,8 +21,8 @@
 
                 @foreach([
                     ['icon'=>'📧','title'=>'Email Support',    'value'=>'support@verifyowners.com','sub'=>'We reply within 24 hours'],
-                    ['icon'=>'📞','title'=>'Phone',            'value'=>'+234 800 000 0000',        'sub'=>'Mon–Fri, 8am–6pm WAT'],
-                    ['icon'=>'📍','title'=>'Head Office',      'value'=>'Lagos, Nigeria',            'sub'=>'By appointment only'],
+                    ['icon'=>'📞','title'=>'Phone',            'value'=>'+1 (314) 246-1297',        'sub'=>'Mon–Fri, 8am–6pm WAT'],
+                    ['icon'=>'📍','title'=>'Head Office',      'value'=>'76, Godwin Abbe Way, Gio & Gee Hotel Business Complex, Benin City, Edo State, Nigeria',            'sub'=>'By appointment only'],
                 ] as $ch)
                 <div class="flex gap-4">
                     <div class="w-11 h-11 bg-blue-50 rounded-xl flex items-center justify-center text-xl flex-shrink-0">{{ $ch['icon'] }}</div>
