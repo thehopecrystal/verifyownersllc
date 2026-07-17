@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+a<!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
     <meta charset="utf-8">
@@ -10,7 +10,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @stack('head')
 </head>
-<body class="min-h-screen font-sans flex items-center justify-center p-4 overflow-hidden relative">
+<body class="min-h-screen font-sans flex items-center justify-center p-4 relative">
     {{-- Animated gradient background --}}
     <div class="absolute inset-0 bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 -z-10"></div>
 
@@ -38,7 +38,7 @@
         </div>
 
         {{-- Glassmorphism Card --}}
-        <div class="auth-card bg-white/95 dark:bg-slate-800/95 backdrop-blur-xl rounded-2xl shadow-2xl p-8 border border-white/20 dark:border-slate-700/50">
+        <div class="auth-card bg-white/95 dark:bg-slate-800/95 backdrop-blur-xl rounded-2xl shadow-2xl p-6 sm:p-8 border border-white/20 dark:border-slate-700/50 max-h-[90vh] overflow-y-auto">
             @if($errors->any())
             <div class="mb-5 p-4 bg-red-50/80 dark:bg-red-900/20 border border-red-200/50 dark:border-red-800/30 rounded-xl animate-fade-in">
                 <ul class="text-red-700 dark:text-red-300 text-sm space-y-1">
