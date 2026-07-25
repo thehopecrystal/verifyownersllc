@@ -33,8 +33,7 @@ use Illuminate\Support\Facades\Route;
 
 // ── Paystack Webhook (no CSRF) ───────────────────────────────────────────────
 Route::post('/paystack/webhook', [PaystackController::class, 'webhook'])
-    ->name('paystack.webhook')
-    ->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\VerifyCsrfToken::class]);
+    ->name('paystack.webhook');
 
 // ── Public Asset Registry Search ─────────────────────────────────────────────
 Route::get('/registry/search', [AssetSearchController::class, 'index'])->name('asset.search');
@@ -124,7 +123,7 @@ Route::middleware('auth')->group(function () {
 
         // KYC
         Route::get('/kyc',                   [KycController::class, 'index'])->name('kyc.index');
-        Route::post('/kyc/upload',           [KycController::class, 'upload'])->name('kyc.upload')->middleware('throttle:5,30');
+        Route::post('/kyc/upload',           [KycController::class, 'upload'])->name('kyc.upload')->middleware(['two_factor:sensitive', 'throttle:5,30']);
         Route::get('/kyc/{doc}/download',    [KycController::class, 'download'])->name('kyc.download');
         Route::get('/kyc/{doc}/view',        [KycController::class, 'viewFile'])->name('kyc.view');
 
@@ -155,7 +154,7 @@ Route::middleware('auth')->group(function () {
         // Documents
         Route::post('/documents/upload', [DocumentController::class, 'upload'])->name('documents.upload');
         Route::get('/documents/{document}/download', [DocumentController::class, 'download'])->name('documents.download');
-        Route::delete('/documents/{document}', [DocumentController::class, 'destroy'])->name('documents.destroy');
+        Route::delete('/documents/{document}', [DocumentController::class, 'destroy'])->name('documents.destroy')->middleware('two_factor:sensitive');
 
         // Certificates — search must be before the {certificate} wildcard
         Route::get('/certificates/search', [CertificateAccessController::class, 'search'])->name('certificates.access.search')->middleware('throttle:30,1');
@@ -182,7 +181,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/wallet', [WalletController::class, 'index'])->name('wallet.index');
         Route::post('/wallet/topup', [WalletController::class, 'topup'])->name('wallet.topup')->middleware(['two_factor:sensitive', 'throttle:10,1']);
         Route::get('/wallet/callback', [WalletController::class, 'callback'])->name('wallet.callback')->middleware('throttle:10,1');
-        Route::post('/wallet/bank-transfer', [WalletController::class, 'bankTransferSubmit'])->name('wallet.bank-transfer')->middleware('throttle:5,1');
+        Route::post('/wallet/bank-transfer', [WalletController::class, 'bankTransferSubmit'])->name('wallet.bank-transfer')->middleware(['two_factor:sensitive', 'throttle:5,1']);
 
         // ── Paystack (initialize + verify) ────────────────────────────────────
         Route::post('/paystack/initialize', [PaystackController::class, 'initializePayment'])->name('paystack.initialize');

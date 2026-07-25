@@ -8,7 +8,6 @@ use App\Models\LoginDevice;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -32,14 +31,13 @@ class LoginController extends Controller
         if (filter_var($loginInput, FILTER_VALIDATE_EMAIL)) {
             $email = $loginInput;
         } else {
-            $found = \App\Models\User::where('username', $loginInput)->value('email');
-            if (!$found) {
-                Hash::check('dummy', bcrypt('dummy'));
+            $email = \App\Models\User::where('username', $loginInput)->value('email');
+            if (!$email) {
+                // Use generic error to prevent username enumeration
                 throw ValidationException::withMessages([
                     'login' => __('auth.failed'),
                 ]);
             }
-            $email = $found;
         }
 
         if (!Auth::attempt(['email' => $email, 'password' => $request->password], $request->boolean('remember'))) {
@@ -53,12 +51,12 @@ class LoginController extends Controller
         if (!$user->is_active) {
             Auth::logout();
             throw ValidationException::withMessages([
-                'login' => 'Your account has been suspended. Please contact support.',
+                'login' => __('auth.failed'),
             ]);
         }
 
-        // Direct column update bypasses fillable — safe, controlled system operation
-        \DB::table('users')->where('id', $user->id)->update([
+        // Update last login info using Eloquent model to respect fillable/casts
+        $user->update([
             'last_login_at' => now(),
             'last_login_ip' => $request->ip(),
         ]);

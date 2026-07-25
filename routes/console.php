@@ -9,3 +9,5 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('app:prune-unverified-accounts')->daily();
+Schedule::command('payments:cancel-stale')->hourly();
+Schedule::command('payments:reconcile')->daily();

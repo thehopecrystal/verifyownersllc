@@ -30,6 +30,7 @@ class User extends Authenticatable implements MustVerifyEmail
     protected $fillable = [
         'name', 'username', 'email', 'password', 'phone', 'avatar', 'address', 'state', 'country',
         'google_id', 'facebook_id',
+        'last_login_at', 'last_login_ip',
     ];
 
     // These are explicitly managed — never mass-assignable
@@ -37,7 +38,7 @@ class User extends Authenticatable implements MustVerifyEmail
         'role', 'sub_roles', 'kyc_status', 'kyc_verified_at',
         'two_factor_enabled', 'two_factor_secret',
         'is_active', 'wallet_balance',
-        'nin', 'bvn', 'last_login_at', 'last_login_ip',
+        'nin', 'bvn',
         'referral_code', 'referred_by', 'referral_count',
         'google2fa_secret', 'fraud_score', 'corporate_account_id',
         'device_alerts_enabled', 'agent_verified', 'preferred_language',
