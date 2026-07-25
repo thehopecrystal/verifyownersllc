@@ -104,6 +104,15 @@ Route::middleware('auth')->group(function () {
         ->middleware(['throttle:6,1'])->name('verification.send');
 
     // Verified user routes
+    // KYC - available to all verified users (no subscription required)
+    Route::middleware(['verified', 'two_factor'])->group(function () {
+        Route::get('/kyc',                   [KycController::class, 'index'])->name('kyc.index');
+        Route::post('/kyc/upload',           [KycController::class, 'upload'])->name('kyc.upload')->middleware(['two_factor:sensitive', 'throttle:5,30']);
+        Route::get('/kyc/{doc}/download',    [KycController::class, 'download'])->name('kyc.download');
+        Route::get('/kyc/{doc}/view',        [KycController::class, 'viewFile'])->name('kyc.view');
+    });
+
+    // Subscription-required routes
     Route::middleware(['verified', 'two_factor', 'subscription_required'])->group(function () {
         // Dashboard
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
@@ -120,12 +129,6 @@ Route::middleware('auth')->group(function () {
         Route::get('/profile/devices',                         [ProfileController::class, 'devices'])->name('profile.devices');
         Route::patch('/profile/devices/{device}/trust',        [ProfileController::class, 'trustDevice'])->name('profile.devices.trust');
         Route::delete('/profile/devices/{device}',             [ProfileController::class, 'removeDevice'])->name('profile.devices.remove');
-
-        // KYC
-        Route::get('/kyc',                   [KycController::class, 'index'])->name('kyc.index');
-        Route::post('/kyc/upload',           [KycController::class, 'upload'])->name('kyc.upload')->middleware(['two_factor:sensitive', 'throttle:5,30']);
-        Route::get('/kyc/{doc}/download',    [KycController::class, 'download'])->name('kyc.download');
-        Route::get('/kyc/{doc}/view',        [KycController::class, 'viewFile'])->name('kyc.view');
 
         // Assets
         Route::get('/assets', [AssetController::class, 'index'])->name('assets.index');
