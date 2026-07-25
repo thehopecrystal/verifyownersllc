@@ -2,7 +2,7 @@
 
 **Base URL:** `https://yourdomain.com/api/v1`  
 **Content-Type:** `application/json`  
-**Authentication:** Bearer Token (Sanctum)
+**Authentication:** Bearer Token (JWT - tymon/jwt-auth)
 
 ---
 
@@ -23,7 +23,7 @@
 ## 1. Authentication
 
 ### POST /auth/login
-Authenticate a user and receive a Sanctum Bearer token.
+Authenticate a user and receive a JWT Bearer token.
 
 **Rate Limit:** 10 requests/minute  
 **Auth:** None
@@ -87,7 +87,7 @@ Revoke the current API token.
 
 **Headers:**
 ```
-Authorization: Bearer 1|abc123def456...
+Authorization: Bearer eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9...
 ```
 
 **Success Response (200):**

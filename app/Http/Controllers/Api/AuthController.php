@@ -8,11 +8,13 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 use PragmaRX\Google2FA\Google2FA;
+use Tymon\JWTAuth\Exceptions\JWTException;
+use Tymon\JWTAuth\Facades\JWTAuth;
 
 class AuthController extends Controller
 {
     /**
-     * Authenticate a user and return a Sanctum token.
+     * Authenticate a user and return a JWT token.
      */
     public function login(Request $request): JsonResponse
     {
@@ -22,7 +24,10 @@ class AuthController extends Controller
             'totp_code' => ['nullable', 'string', 'digits:6'],
         ]);
 
-        if (!Auth::attempt(['email' => $validated['email'], 'password' => $validated['password']])) {
+        // Attempt to authenticate with JWT
+        $credentials = $request->only('email', 'password');
+
+        if (!JWTAuth::attempt($credentials)) {
             throw ValidationException::withMessages([
                 'email' => ['The provided credentials are incorrect.'],
             ]);
@@ -32,7 +37,7 @@ class AuthController extends Controller
 
         if ($user->two_factor_enabled) {
             if (empty($validated['totp_code'])) {
-                Auth::logout();
+                JWTAuth::invalidate(JWTAuth::getToken());
                 return response()->json([
                     'two_factor_required' => true,
                     'message' => 'This account requires a two-factor authentication code.',
@@ -42,14 +47,15 @@ class AuthController extends Controller
             $valid = (new Google2FA())->verifyKey($user->two_factor_secret, $validated['totp_code']);
 
             if (!$valid) {
-                Auth::logout();
+                JWTAuth::invalidate(JWTAuth::getToken());
                 throw ValidationException::withMessages([
                     'totp_code' => ['The two-factor authentication code is invalid.'],
                 ]);
             }
         }
 
-        $token = $user->createToken('api-token')->plainTextToken;
+        // Get or refresh token
+        $token = JWTAuth::fromUser($user);
 
         return response()->json([
             'token' => $token,
@@ -70,7 +76,11 @@ class AuthController extends Controller
      */
     public function logout(Request $request): JsonResponse
     {
-        $request->user()->currentAccessToken()->delete();
+        try {
+            JWTAuth::invalidate(JWTAuth::getToken());
+        } catch (JWTException $e) {
+            // Token already invalid or expired
+        }
 
         return response()->json(['message' => 'Logged out successfully.']);
     }
