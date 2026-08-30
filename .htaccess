@@ -1,6 +1,36 @@
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
+    # ── Security: this app is deployed from the project root (public/ is NOT
+    # the DocumentRoot), so without these rules Apache would happily serve
+    # /.env, /composer.json, /storage/logs/laravel.log, /storage/app/kyc/*, etc.
+
+    # 1) Dot-directories (.git, .github) and source/dependency folders
+    RewriteCond %{REQUEST_FILENAME} -f [OR]
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteCond %{REQUEST_FILENAME} (^|/)(\.git|\.github|node_modules|vendor|tests|database)(/|$)
+    RewriteRule ^ - [R=404,L]
+
+    # 2) Laravel storage internals (logs, framework caches, private uploads).
+    #    Public-disk assets stay reachable via public/storage and
+    #    storage/app/public. KYC docs, bank-transfer proofs and logs are 404'd
+    #    (not 403) so the existence of paths is not confirmed.
+    RewriteCond %{REQUEST_FILENAME} -f
+    RewriteCond %{REQUEST_FILENAME} /storage/
+    RewriteCond %{REQUEST_FILENAME} !/public/storage/
+    RewriteCond %{REQUEST_FILENAME} !/storage/app/public/
+    RewriteRule ^ - [R=404,L]
+
+    # 3) Dot-files (.env, .env.example, .gitignore, ...)
+    RewriteCond %{REQUEST_FILENAME} -f
+    RewriteCond %{REQUEST_FILENAME} (^|/)\.
+    RewriteRule ^ - [R=404,L]
+
+    # 4) Extension-based belt-and-braces (logs, dumps, docs, metadata)
+    <FilesMatch "(^\.|composer\.json$|composer\.lock$|\.log$|\.md$|\.sqlite$|\.sql$|\.example$|\.neon$)">
+        Require all denied
+    </FilesMatch>
+
     # Serve existing files and directories directly from public/
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteCond %{REQUEST_FILENAME} !-d

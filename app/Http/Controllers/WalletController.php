@@ -6,6 +6,7 @@ use App\Models\AuditLog;
 use App\Models\Payment;
 use App\Models\Setting;
 use App\Models\WalletTransaction;
+use App\Services\PaymentService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -18,9 +19,11 @@ class WalletController extends Controller
 {
     use RedirectsToPaystack;
 
+    public function __construct(private readonly PaymentService $paymentService) {}
+
     public function index(): View
     {
-        $user         = auth()->user();
+        $user = auth()->user();
         $transactions = WalletTransaction::where('user_id', $user->id)->latest()->paginate(20);
 
         return view('wallet.index', compact('user', 'transactions'));
@@ -32,38 +35,41 @@ class WalletController extends Controller
             'amount' => ['required', 'numeric', 'min:100', 'max:10000000'],
         ]);
 
-        $user      = auth()->user();
-        $amount    = round((float) $validated['amount'], 2);
-        $reference = 'VO-WT-' . strtoupper(Str::random(10));
-
-        Payment::create([
-            'user_id'     => $user->id,
-            'reference'   => $reference,
-            'amount'      => $amount,
-            'currency'    => 'NGN',
-            'status'      => 'pending',
-            'gateway'     => 'paystack',
-            'description' => 'Wallet top-up',
-        ]);
+        $user = auth()->user();
+        $amount = round((float) $validated['amount'], 2);
+        $reference = 'VO-WT-'.strtoupper(Str::random(10));
 
         $response = Http::withToken(config('services.paystack.secret'))
-            ->post(config('services.paystack.url') . '/transaction/initialize', [
-                'email'        => $user->email,
-                'amount'       => (int) ($amount * 100),
-                'reference'    => $reference,
+            ->post(config('services.paystack.url').'/transaction/initialize', [
+                'email' => $user->email,
+                'amount' => (int) ($amount * 100),
+                'reference' => $reference,
                 'callback_url' => route('wallet.callback'),
-                'metadata'     => [
-                    'user_id'       => $user->id,
-                    'type'          => 'wallet_topup',
+                'metadata' => [
+                    'user_id' => $user->id,
+                    'type' => 'wallet_topup',
                     'cancel_action' => route('wallet.index'),
                 ],
             ]);
 
-        if (!$response->successful() || !$response->json('status')) {
+        if (! $response->successful() || ! $response->json('status')) {
             Log::error('Wallet topup Paystack init failed', $response->json() ?? []);
+
             return redirect()->route('wallet.index')
                 ->with('error', 'Could not connect to payment gateway. Please try again.');
         }
+
+        // Record the payment only after the gateway accepted the init —
+        // avoids orphaned pending rows when initialization fails.
+        Payment::create([
+            'user_id' => $user->id,
+            'reference' => $reference,
+            'amount' => $amount,
+            'currency' => 'NGN',
+            'status' => 'pending',
+            'gateway' => 'paystack',
+            'description' => 'Wallet top-up',
+        ]);
 
         return $this->paystackRedirect($response->json('data.authorization_url'), 'wallet.index');
     }
@@ -73,15 +79,15 @@ class WalletController extends Controller
         $reference = $request->query('reference') ?? $request->query('trxref');
 
         // Validate reference format before hitting the DB or Paystack API
-        if (!$reference || !preg_match('/^VO-WT-[A-Z0-9]{10}$/', $reference)) {
+        if (! $reference || ! preg_match('/^VO-WT-[A-Z0-9]{10}$/', $reference)) {
             return redirect()->route('wallet.index')->with('error', 'Invalid payment reference.');
         }
 
         // Verify with Paystack first — never trust callback params alone
         $response = Http::withToken(config('services.paystack.secret'))
-            ->get(config('services.paystack.url') . "/transaction/verify/{$reference}");
+            ->get(config('services.paystack.url')."/transaction/verify/{$reference}");
 
-        if (!$response->successful() || $response->json('data.status') !== 'success') {
+        if (! $response->successful() || $response->json('data.status') !== 'success') {
             return redirect()->route('wallet.index')
                 ->with('error', 'Payment verification failed. Please contact support.');
         }
@@ -94,7 +100,7 @@ class WalletController extends Controller
                 ->lockForUpdate()
                 ->first();
 
-            if (!$payment) {
+            if (! $payment) {
                 return ['error' => 'Payment record not found.'];
             }
 
@@ -102,78 +108,61 @@ class WalletController extends Controller
                 return ['success' => 'Wallet already topped up for this transaction.'];
             }
 
-            $payment->update([
-                'status'            => 'success',
-                'gateway_reference' => $data['id'] ?? null,
-                'gateway_response'  => $data,
-            ]);
+            // Validates the paid amount, marks the payment successful and
+            // credits the wallet — all race-condition safe inside this transaction
+            if (! $this->paymentService->handleSuccessfulPayment($payment, $data)) {
+                return ['error' => 'Payment could not be credited. Please contact support.'];
+            }
 
-            // Atomic increment prevents read-modify-write race
-            \App\Models\User::where('id', $payment->user_id)
-                ->lockForUpdate()
-                ->increment('wallet_balance', $payment->amount);
-
-            $newBalance = \App\Models\User::find($payment->user_id)->wallet_balance;
-
-            WalletTransaction::create([
-                'user_id'              => $payment->user_id,
-                'type'                 => 'credit',
-                'amount'               => $payment->amount,
-                'balance_after'        => $newBalance,
-                'description'          => 'Wallet top-up via Paystack',
-                'reference'            => $reference,
-                'transactionable_type' => Payment::class,
-                'transactionable_id'   => $payment->id,
-            ]);
-
-            return ['success' => '₦' . number_format($payment->amount, 2) . ' added to your wallet.'];
+            return ['success' => '₦'.number_format((float) $payment->amount, 2).' added to your wallet.'];
         });
 
         $key = array_key_first($result);
+
         return redirect()->route('wallet.index')->with($key, $result[$key]);
     }
 
     public function bankTransferSubmit(Request $request): RedirectResponse
     {
-        if (!Setting::get('bank_transfer_enabled')) {
+        if (! Setting::get('bank_transfer_enabled')) {
             return redirect()->route('wallet.index')->with('error', 'Bank transfer payments are currently unavailable.');
         }
 
         $validated = $request->validate([
-            'amount'    => ['required', 'numeric', 'min:100', 'max:10000000'],
+            'amount' => ['required', 'numeric', 'min:100', 'max:10000000'],
             'user_note' => ['required', 'string', 'max:500'],
-            'proof'     => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
+            'proof' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
         ]);
 
-        $user      = auth()->user();
-        $amount    = round((float) $validated['amount'], 2);
-        $reference = 'VO-BT-' . strtoupper(Str::random(10));
+        $user = auth()->user();
+        $amount = round((float) $validated['amount'], 2);
+        $reference = 'VO-BT-'.strtoupper(Str::random(10));
 
         $gatewayResponse = ['user_note' => $validated['user_note'], 'proof_path' => null];
 
         if ($request->hasFile('proof')) {
-            $proofFile    = $request->file('proof');
+            $proofFile = $request->file('proof');
             $allowedMimes = ['image/jpeg', 'image/png', 'application/pdf'];
-            $finfo        = finfo_open(FILEINFO_MIME_TYPE);
-            $actualMime   = finfo_file($finfo, $proofFile->getRealPath());
+            $finfo = finfo_open(FILEINFO_MIME_TYPE);
+            $actualMime = finfo_file($finfo, $proofFile->getRealPath());
             finfo_close($finfo);
 
-            if (!in_array($actualMime, $allowedMimes, true)) {
+            if (! in_array($actualMime, $allowedMimes, true)) {
                 return back()->withErrors(['proof' => 'Proof file content does not match an allowed type (JPG, PNG, PDF).']);
             }
 
-            $gatewayResponse['proof_path']     = $proofFile->store('bank_transfer_proofs', 'local');
-            $gatewayResponse['original_name']  = basename($proofFile->getClientOriginalName());
+            $gatewayResponse['proof_path'] = $proofFile->store('bank_transfer_proofs', 'local');
+            $gatewayResponse['original_name'] = basename($proofFile->getClientOriginalName());
         }
 
         Payment::create([
-            'user_id'          => $user->id,
-            'reference'        => $reference,
-            'amount'           => $amount,
-            'currency'         => 'NGN',
-            'status'           => 'pending',
-            'gateway'          => 'bank_transfer',
-            'description'      => 'Wallet top-up via bank transfer',
+            'user_id' => $user->id,
+            'reference' => $reference,
+            'amount' => $amount,
+            'currency' => 'NGN',
+            'status' => 'pending',
+            'gateway' => 'bank_transfer',
+            'description' => 'Wallet top-up via bank transfer',
             'gateway_response' => $gatewayResponse,
         ]);
 

@@ -15,8 +15,8 @@ class AssetController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
-        $user   = $request->user();
-        $query  = Asset::where('user_id', $user->id)
+        $user = $request->user();
+        $query = Asset::where('user_id', $user->id)
             ->with(['vehicle', 'electronics', 'landProperty', 'building', 'certificate']);
 
         // Optional filters
@@ -31,12 +31,12 @@ class AssetController extends Controller
         $assets = $query->latest()->paginate(15);
 
         return response()->json([
-            'data'       => $assets->map(fn ($asset) => $this->formatAsset($asset)),
+            'data' => $assets->map(fn ($asset) => $this->formatAsset($asset)),
             'pagination' => [
                 'current_page' => $assets->currentPage(),
-                'last_page'    => $assets->lastPage(),
-                'per_page'     => $assets->perPage(),
-                'total'        => $assets->total(),
+                'last_page' => $assets->lastPage(),
+                'per_page' => $assets->perPage(),
+                'total' => $assets->total(),
             ],
         ]);
     }
@@ -66,28 +66,28 @@ class AssetController extends Controller
             ->with(['owner', 'certificate', 'vehicle', 'electronics', 'landProperty', 'building'])
             ->first();
 
-        if (!$asset) {
+        if (! $asset) {
             return response()->json([
-                'valid'    => false,
-                'message'  => 'No approved asset found with this number.',
+                'valid' => false,
+                'message' => 'No approved asset found with this number.',
             ], 404);
         }
 
         $certificate = $asset->certificate;
 
         return response()->json([
-            'valid'        => true,
+            'valid' => true,
             'asset_number' => $asset->asset_number,
-            'title'        => $asset->title,
-            'type'         => $asset->asset_type_label,
-            'status'       => $asset->status,
-            'owner_name'   => $asset->owner->name,
-            'certificate'  => $certificate ? [
+            'title' => $asset->title,
+            'type' => $asset->asset_type_label,
+            'status' => $asset->status,
+            'owner_name' => $asset->owner->name,
+            'certificate' => $certificate ? [
                 'certificate_number' => $certificate->certificate_number,
-                'issued_at'          => $certificate->issued_at?->toISOString(),
-                'expires_at'         => $certificate->expires_at?->toISOString(),
-                'is_valid'           => $certificate->isValid(),
-                'is_revoked'         => $certificate->is_revoked,
+                'issued_at' => $certificate->issued_at?->toISOString(),
+                'expires_at' => $certificate->expires_at?->toISOString(),
+                'is_valid' => $certificate->isValid(),
+                'is_revoked' => $certificate->is_revoked,
             ] : null,
         ]);
     }
@@ -98,43 +98,43 @@ class AssetController extends Controller
     private function formatAsset(Asset $asset, bool $detailed = false): array
     {
         $data = [
-            'id'           => $asset->id,
+            'id' => $asset->id,
             'asset_number' => $asset->asset_number,
-            'asset_type'   => $asset->asset_type,
-            'type_label'   => $asset->asset_type_label,
-            'title'        => $asset->title,
-            'status'       => $asset->status,
+            'asset_type' => $asset->asset_type,
+            'type_label' => $asset->asset_type_label,
+            'title' => $asset->title,
+            'status' => $asset->status,
             'status_color' => $asset->status_color,
-            'created_at'   => $asset->created_at->toISOString(),
-            'approved_at'  => $asset->approved_at?->toISOString(),
+            'created_at' => $asset->created_at->toISOString(),
+            'approved_at' => $asset->approved_at?->toISOString(),
         ];
 
         if ($detailed) {
-            $data['description']      = $asset->description;
-            $data['estimated_value']  = $asset->estimated_value;
-            $data['currency']         = $asset->currency;
+            $data['description'] = $asset->description;
+            $data['estimated_value'] = $asset->estimated_value;
+            $data['currency'] = $asset->currency;
             $data['location_address'] = $asset->location_address;
-            $data['state']            = $asset->state;
-            $data['country']          = $asset->country;
-            $data['tags']             = $asset->tags;
+            $data['state'] = $asset->state;
+            $data['country'] = $asset->country;
+            $data['tags'] = $asset->tags;
 
             // Type-specific details
             if ($asset->vehicle) {
                 $data['vehicle'] = [
-                    'make'         => $asset->vehicle->make,
-                    'model'        => $asset->vehicle->model,
-                    'year'         => $asset->vehicle->year,
-                    'color'        => $asset->vehicle->color,
+                    'make' => $asset->vehicle->make,
+                    'model' => $asset->vehicle->model,
+                    'year' => $asset->vehicle->year,
+                    'color' => $asset->vehicle->color,
                     'plate_number' => $asset->vehicle->plate_number,
-                    'vin'          => $asset->vehicle->vin,
+                    'vin_number' => $asset->vehicle->vin_number,
                 ];
             }
 
             if ($asset->electronics) {
                 $data['electronics'] = [
-                    'brand'  => $asset->electronics->brand,
-                    'model'  => $asset->electronics->model,
-                    'imei'   => $asset->electronics->imei,
+                    'brand' => $asset->electronics->brand,
+                    'model' => $asset->electronics->model,
+                    'imei' => $asset->electronics->imei,
                     'serial' => $asset->electronics->serial_number,
                 ];
             }
@@ -142,17 +142,17 @@ class AssetController extends Controller
             if ($asset->landProperty) {
                 $data['land'] = [
                     'plot_number' => $asset->landProperty->plot_number,
-                    'area'        => $asset->landProperty->area,
-                    'lga'         => $asset->landProperty->lga,
+                    'area' => $asset->landProperty->area,
+                    'lga' => $asset->landProperty->lga,
                 ];
             }
 
             if ($asset->certificate) {
                 $data['certificate'] = [
                     'certificate_number' => $asset->certificate->certificate_number,
-                    'issued_at'          => $asset->certificate->issued_at?->toISOString(),
-                    'expires_at'         => $asset->certificate->expires_at?->toISOString(),
-                    'is_valid'           => $asset->certificate->isValid(),
+                    'issued_at' => $asset->certificate->issued_at?->toISOString(),
+                    'expires_at' => $asset->certificate->expires_at?->toISOString(),
+                    'is_valid' => $asset->certificate->isValid(),
                 ];
             }
         }

@@ -4,10 +4,11 @@ namespace App\Notifications;
 
 use App\Models\OwnershipTransferRequest;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-class TransferRequestReceived extends Notification
+class TransferRequestReceived extends Notification implements ShouldQueue
 {
     use Queueable;
 
@@ -24,7 +25,7 @@ class TransferRequestReceived extends Notification
             ->subject("Ownership Transfer Request: {$this->transfer->asset->title}")
             ->greeting("Hello {$notifiable->name},")
             ->line("{$this->transfer->currentOwner->name} has initiated an ownership transfer of **{$this->transfer->asset->title}** to you.")
-            ->line("Please review the transfer details and confirm or reject it.")
+            ->line('Please review the transfer details and confirm or reject it.')
             ->action('Review Transfer', route('transfers.show', $this->transfer))
             ->line('This transfer request will expire if not actioned within 72 hours.');
     }
@@ -32,10 +33,10 @@ class TransferRequestReceived extends Notification
     public function toDatabase($notifiable): array
     {
         return [
-            'title'   => 'Transfer Request Received',
+            'title' => 'Transfer Request Received',
             'message' => "{$this->transfer->currentOwner->name} has initiated an ownership transfer of \"{$this->transfer->asset->title}\" to you. Please review and confirm.",
-            'url'     => route('transfers.show', $this->transfer),
-            'icon'    => 'transfer',
+            'url' => route('transfers.show', $this->transfer),
+            'icon' => 'transfer',
         ];
     }
 }

@@ -7,7 +7,6 @@ use App\Models\Electronics;
 use App\Models\LandProperty;
 use App\Models\Vehicle;
 use Illuminate\Http\Request;
-use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\View\View;
 
 class AssetSearchController extends Controller
@@ -36,7 +35,7 @@ class AssetSearchController extends Controller
 
         // Search vehicles by plate_number or VIN
         $vehicleIds = Vehicle::where('plate_number', 'like', "%{$term}%")
-            ->orWhere('vin', 'like', "%{$term}%")
+            ->orWhere('vin_number', 'like', "%{$term}%")
             ->pluck('asset_id');
         $assetIds = $assetIds->merge($vehicleIds);
 
@@ -54,7 +53,7 @@ class AssetSearchController extends Controller
         $directIds = Asset::where('status', 'approved')
             ->where(function ($q) use ($term) {
                 $q->where('asset_number', 'like', "%{$term}%")
-                  ->orWhere('title', 'like', "%{$term}%");
+                    ->orWhere('title', 'like', "%{$term}%");
             })
             ->pluck('id');
         $assetIds = $assetIds->merge($directIds)->unique();

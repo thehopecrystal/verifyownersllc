@@ -4,10 +4,11 @@ namespace App\Notifications;
 
 use App\Models\VerificationRequest;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-class VerificationStatusChanged extends Notification
+class VerificationStatusChanged extends Notification implements ShouldQueue
 {
     use Queueable;
 
@@ -21,9 +22,9 @@ class VerificationStatusChanged extends Notification
     public function toMail($notifiable): MailMessage
     {
         $status = $this->verification->status_label;
-        $title  = $this->verification->asset->title;
-        $isApproved  = $this->verification->status === 'approved';
-        $isRejected  = $this->verification->status === 'rejected';
+        $title = $this->verification->asset->title;
+        $isApproved = $this->verification->status === 'approved';
+        $isRejected = $this->verification->status === 'rejected';
 
         $mail = (new MailMessage)
             ->subject("Verification Update: {$title}")
@@ -32,10 +33,10 @@ class VerificationStatusChanged extends Notification
 
         if ($isApproved) {
             $mail->line("**Status:** {$status} ✓")
-                 ->line("Your asset has been verified and a certificate has been issued.");
+                ->line('Your asset has been verified and a certificate has been issued.');
         } elseif ($isRejected) {
             $mail->line("**Status:** {$status}")
-                 ->line("Reason: " . ($this->verification->rejection_reason ?? 'See verification details.'));
+                ->line('Reason: '.($this->verification->rejection_reason ?? 'See verification details.'));
         } else {
             $mail->line("**Status:** {$status}");
         }
@@ -48,10 +49,10 @@ class VerificationStatusChanged extends Notification
     public function toDatabase($notifiable): array
     {
         return [
-            'title'   => 'Verification Update',
+            'title' => 'Verification Update',
             'message' => "Your verification for {$this->verification->asset->title} is now {$this->verification->status_label}.",
-            'url'     => route('verifications.show', $this->verification),
-            'icon'    => 'verification',
+            'url' => route('verifications.show', $this->verification),
+            'icon' => 'verification',
         ];
     }
 }

@@ -223,7 +223,7 @@ app/
 ├── Http/
 │   ├── Controllers/
 │   │   ├── Admin/           # 11 admin-only controllers
-│   │   ├── Api/             # Sanctum API (auth + assets)
+│   │   ├── Api/             # JWT API (auth + assets)
 │   │   └── Auth/            # Login, register, 2FA, password reset
 │   └── Middleware/          # Admin, SuperAdmin, TwoFactor, ActiveUser
 ├── Models/                  # 35 Eloquent models
@@ -244,7 +244,7 @@ resources/views/
 
 routes/
 ├── web.php                  # ~145 named web routes
-└── api.php                  # Sanctum-protected REST API
+└── api.php                  # JWT-protected REST API (v1)
 ```
 
 ### Verification pipeline
@@ -273,9 +273,9 @@ Initiated by current owner
 
 ## API
 
-The REST API is secured with Laravel Sanctum bearer tokens.
+The REST API is secured with JWT bearer tokens (tymon/jwt-auth). Generate the signing secret with `php artisan jwt:secret`.
 
-**Base URL:** `/api`
+**Base URL:** `/api/v1`
 
 ### Authentication
 
@@ -287,20 +287,20 @@ Content-Type: application/json
 ```
 
 ```json
-{"token": "1|abc...", "user": {"id": 1, "name": "John", ...}}
+{"token": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9...", "user": {"id": 1, "name": "John", ...}}
 ```
 
 ### Endpoints
 
 | Method | Endpoint | Auth | Description |
 |--------|----------|------|-------------|
-| `POST` | `/api/auth/login` | No | Issue Sanctum token |
-| `POST` | `/api/auth/logout` | Bearer | Revoke token |
-| `GET` | `/api/auth/me` | Bearer | Authenticated user |
-| `GET` | `/api/assets` | Bearer | List own assets |
-| `GET` | `/api/assets/{asset_number}` | Bearer | Asset detail |
-| `GET` | `/api/assets/verify/{number}` | No | Public asset lookup |
-| `GET` | `/api/verify/{cert_number}` | No · 30/min | Certificate verification |
+| `POST` | `/api/v1/auth/login` | No | Issue JWT token |
+| `POST` | `/api/v1/auth/logout` | Bearer | Revoke token |
+| `GET` | `/api/v1/auth/me` | Bearer | Authenticated user |
+| `GET` | `/api/v1/assets` | Bearer | List own assets |
+| `GET` | `/api/v1/assets/{asset_number}` | Bearer | Asset detail |
+| `GET` | `/api/v1/assets/verify/{number}` | No | Public asset lookup |
+| `GET` | `/api/v1/verify/{cert_number}` | No · 30/min | Certificate verification |
 
 ---
 
@@ -339,15 +339,24 @@ Custom roles can be created with any combination of 9 permissions:
 
 ---
 
+## Testing & CI
+
+```bash
+composer test            # config:clear + php artisan test (sqlite :memory:)
+vendor/bin/pint --test  # code style (Laravel Pint)
+composer audit          # dependency security advisories
+```
+
+25 feature tests cover the payment/webhook, wallet, escrow, JWT auth and transfer-token paths. GitHub Actions (`.github/workflows/ci.yml`) runs Pint + the full suite on every push and PR to `main`.
+
+---
+
 ## Roadmap
 
 - [ ] Server-side PDF certificate generation
 - [ ] WhatsApp / SMS notification integration (Termii / Twilio)
-- [ ] Flutter mobile app using the Sanctum API
-- [ ] Agent / broker portal with commission tracking
-- [ ] Corporate accounts with team member management and shared asset pools
+- [ ] Flutter mobile app using the JWT API
 - [ ] Multi-language support — Yoruba, Hausa, Igbo
-- [ ] Automated scheduled reports (weekly / monthly summaries)
 - [ ] Blockchain anchoring for certificate immutability
 - [ ] Government agency API integration (NIMC, FRSC, CAC)
 

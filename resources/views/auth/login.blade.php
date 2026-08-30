@@ -4,38 +4,7 @@
 @section('auth-subtitle', 'Sign in to your VerifyOwners account')
 
 @section('content')
-<div class="space-y-5">
-    {{-- Social Login Buttons --}}
-    @if(\App\Models\Setting::get('google_login_enabled') || \App\Models\Setting::get('facebook_login_enabled'))
-    <div class="grid gap-3">
-        @if(\App\Models\Setting::get('google_login_enabled'))
-        <a href="{{ route('auth.google.redirect') }}" class="btn-social btn-social-google w-full">
-            <svg class="w-4 h-4" viewBox="0 0 24 24">
-                <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.36-1.04 2.53-2.21 3.31V24h4.26v-4.26h3.56V12.25z"/>
-                <path fill="#34A853" d="M12 23c2.97 0 5.52-1.02 7.5-2.7v-5.2H12v-4.26h7.5c.22.9.35 1.9.35 2.95 0 3.52-2.23 6.25-5.52 6.25-1.43 0-2.73-.52-3.78-1.38l-2.62 2.62C8.23 21.99 10.01 23 12 23z"/>
-                <path fill="#FBBC05" d="M5.23 14.28c.87-2.23 3.03-3.87 5.52-3.87 1.07 0 2.1.23 3.02.64l2.62-2.62C12.52 6.01 10.01 5 7.5 5 4.23 5 1.5 7.23 1.5 10.5c0 1.43.52 2.73 1.38 3.78l2.62 2.62z"/>
-                <path fill="#EA4335" d="M12 4.5c1.43 0 2.73.52 3.78 1.38l2.62-2.62C16.52 2.01 14.01 1 12 1 7.5 1 3.5 3.5 1.5 7l2.62 2.62C5.23 8.23 8.23 4.5 12 4.5z"/>
-            </svg>
-            Continue with Google
-        </a>
-        @endif
-        @if(\App\Models\Setting::get('facebook_login_enabled'))
-        <a href="{{ route('auth.facebook.redirect') }}" class="btn-social btn-social-facebook w-full">
-            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-                <path d="M22.675 0h-21.35C.597 0 0 .597 0 1.333v21.333C0 23.403.597 24 1.325 24H12.82v-9.294H9.698V11.01h3.122V8.413c0-3.1 1.893-4.788 4.658-4.788 1.325 0 2.466.099 2.797.143v3.243h-1.918c-1.504 0-1.795.715-1.795 1.763v2.312h3.587l-.467 3.7h-3.12V24h6.116c.728 0 1.325-.597 1.325-1.333V1.333C24 .597 23.403 0 22.675 0z"/>
-            </svg>
-            Continue with Facebook
-        </a>
-        @endif
-    </div>
-
-    <div class="relative my-6">
-        <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-gray-200"></div></div>
-        <div class="relative flex justify-center text-xs text-gray-400 bg-white/80 dark:bg-slate-800/80 px-3">Or continue with email</div>
-    </div>
-    @endif
-
-    <form method="POST" action="{{ route('login') }}" class="space-y-5" id="login-form">
+<div class="space-y-5"><form method="POST" action="{{ route('login') }}" class="space-y-5" id="login-form">
         @csrf
         <div>
             <label class="form-label">Email or Username</label>

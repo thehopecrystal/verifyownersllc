@@ -4,10 +4,11 @@ namespace App\Notifications;
 
 use App\Models\OwnershipTransferRequest;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-class TransferCompleted extends Notification
+class TransferCompleted extends Notification implements ShouldQueue
 {
     use Queueable;
 
@@ -32,10 +33,10 @@ class TransferCompleted extends Notification
     public function toDatabase($notifiable): array
     {
         return [
-            'title'   => 'Transfer Completed',
+            'title' => 'Transfer Completed',
             'message' => "Ownership transfer of \"{$this->transfer->asset->title}\" has been completed successfully.",
-            'url'     => route('transfers.show', $this->transfer),
-            'icon'    => 'transfer',
+            'url' => route('transfers.show', $this->transfer),
+            'icon' => 'transfer',
         ];
     }
 }

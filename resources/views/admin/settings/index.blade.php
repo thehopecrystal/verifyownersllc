@@ -8,7 +8,6 @@
     $tabs = [
         ['id' => 'general',  'label' => 'General',          'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>'],
         ['id' => 'payments', 'label' => 'Payments',          'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/>'],
-        ['id' => 'social',   'label' => 'Social Login',      'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>'],
         ['id' => 'smtp',     'label' => 'Email / SMTP',      'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>'],
         ['id' => 'captcha',  'label' => 'Captcha',           'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>'],
         ['id' => 'pricing',  'label' => 'Pricing Plans',     'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>'],
@@ -298,77 +297,6 @@
 
                     <div class="flex justify-end pt-2">
                         <button type="submit" class="btn-primary">Save Payment Settings</button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
-
-    {{-- ── SOCIAL LOGIN ─────────────────────────────────────────────────────────── --}}
-    <div class="tab-panel {{ $activeTab === 'social' ? '' : 'hidden' }}" id="panel-social">
-        <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-gray-100 dark:border-slate-700 overflow-hidden">
-            <div class="px-6 py-4 border-b border-gray-100 dark:border-slate-700 flex items-center gap-3">
-                <div class="w-8 h-8 bg-indigo-100 dark:bg-indigo-900/30 rounded-lg flex items-center justify-center">
-                    <svg class="w-4 h-4 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
-                </div>
-                <div>
-                    <h3 class="font-semibold text-gray-900 dark:text-gray-100">Social Login</h3>
-                    <p class="text-xs text-gray-500 dark:text-slate-400">Allow users to sign in with OAuth providers</p>
-                </div>
-            </div>
-            <div class="p-6">
-                <form method="POST" action="{{ route('admin.settings.social') }}" class="space-y-4">
-                    @csrf
-                    @foreach([
-                        ['id'=>'google',   'name'=>'Google',   'badge'=>'G',  'badgeColor'=>'text-red-500',
-                         'fields'=>[['key'=>'google_client_id','label'=>'Client ID','ph'=>'123...apps.googleusercontent.com'],['key'=>'google_client_secret','label'=>'Client Secret','ph'=>'GOCSPX-...']]],
-                        ['id'=>'facebook', 'name'=>'Facebook', 'badge'=>'fb', 'badgeColor'=>'text-blue-600',
-                         'fields'=>[['key'=>'facebook_client_id','label'=>'App ID','ph'=>'1234567890'],['key'=>'facebook_client_secret','label'=>'App Secret','ph'=>'abc123...']]],
-                    ] as $provider)
-                    @php $enabled = \App\Models\Setting::get("{$provider['id']}_login_enabled"); @endphp
-                    <div class="rounded-xl border {{ $enabled ? 'border-indigo-200 bg-indigo-50/50 dark:border-indigo-800 dark:bg-indigo-900/10' : 'border-gray-200 dark:border-slate-600' }} overflow-hidden">
-                        <div class="flex items-center justify-between px-4 py-3">
-                            <div class="flex items-center gap-3">
-                                <div class="w-9 h-9 bg-white dark:bg-slate-700 rounded-lg flex items-center justify-center shadow-sm border border-gray-100 dark:border-slate-600">
-                                    <span class="font-bold text-sm {{ $provider['badgeColor'] }}">{{ $provider['badge'] }}</span>
-                                </div>
-                                <div>
-                                    <div class="font-semibold text-sm text-gray-900 dark:text-gray-100 flex items-center gap-2">
-                                        {{ $provider['name'] }} Login
-                                        @if($enabled)
-                                        <span class="text-xs bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-400 font-medium px-1.5 py-0.5 rounded-full">Active</span>
-                                        @endif
-                                    </div>
-                                    <div class="text-xs text-gray-500 dark:text-slate-400">OAuth 2.0 via {{ $provider['name'] }}</div>
-                                </div>
-                            </div>
-                            <label class="relative cursor-pointer flex-shrink-0">
-                                <input type="checkbox" name="{{ $provider['id'] }}_login_enabled" value="1"
-                                    class="sr-only peer gateway-toggle" data-target="{{ $provider['id'] }}-keys"
-                                    {{ $enabled ? 'checked' : '' }}>
-                                <div class="w-11 h-6 bg-gray-200 rounded-full peer peer-checked:bg-indigo-600 after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full"></div>
-                            </label>
-                        </div>
-                        <div id="{{ $provider['id'] }}-keys" class="{{ $enabled ? '' : 'hidden' }} px-4 pb-4 border-t border-gray-100 dark:border-slate-700 pt-4">
-                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                                @foreach($provider['fields'] as $field)
-                                <div>
-                                    <label class="form-label text-xs">{{ $field['label'] }}</label>
-                                    <input type="text" name="{{ $field['key'] }}"
-                                        value="{{ \App\Models\Setting::get($field['key']) }}"
-                                        class="form-input font-mono text-xs" placeholder="{{ $field['ph'] }}">
-                                </div>
-                                @endforeach
-                            </div>
-                            <p class="text-xs text-gray-400 dark:text-slate-500 mt-3">
-                                OAuth callback URL:
-                                <code class="bg-gray-100 dark:bg-slate-700 px-1.5 py-0.5 rounded text-gray-700 dark:text-slate-300">{{ url('/auth/'.$provider['id'].'/callback') }}</code>
-                            </p>
-                        </div>
-                    </div>
-                    @endforeach
-                    <div class="flex justify-end pt-2">
-                        <button type="submit" class="btn-primary">Save Social Login Settings</button>
                     </div>
                 </form>
             </div>

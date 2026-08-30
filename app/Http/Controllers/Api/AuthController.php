@@ -19,15 +19,15 @@ class AuthController extends Controller
     public function login(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'email'     => ['required', 'email'],
-            'password'  => ['required', 'string'],
+            'email' => ['required', 'email'],
+            'password' => ['required', 'string'],
             'totp_code' => ['nullable', 'string', 'digits:6'],
         ]);
 
         // Attempt to authenticate with JWT
         $credentials = $request->only('email', 'password');
 
-        if (!JWTAuth::attempt($credentials)) {
+        if (! JWTAuth::attempt($credentials)) {
             throw ValidationException::withMessages([
                 'email' => ['The provided credentials are incorrect.'],
             ]);
@@ -38,15 +38,16 @@ class AuthController extends Controller
         if ($user->two_factor_enabled) {
             if (empty($validated['totp_code'])) {
                 JWTAuth::invalidate(JWTAuth::getToken());
+
                 return response()->json([
                     'two_factor_required' => true,
                     'message' => 'This account requires a two-factor authentication code.',
                 ], 401);
             }
 
-            $valid = (new Google2FA())->verifyKey($user->two_factor_secret, $validated['totp_code']);
+            $valid = (new Google2FA)->verifyKey($user->two_factor_secret, $validated['totp_code']);
 
-            if (!$valid) {
+            if (! $valid) {
                 JWTAuth::invalidate(JWTAuth::getToken());
                 throw ValidationException::withMessages([
                     'totp_code' => ['The two-factor authentication code is invalid.'],
@@ -61,10 +62,10 @@ class AuthController extends Controller
             'token' => $token,
             'token_type' => 'Bearer',
             'user' => [
-                'id'         => $user->id,
-                'name'       => $user->name,
-                'email'      => $user->email,
-                'role'       => $user->role,
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'role' => $user->role,
                 'kyc_status' => $user->kyc_status,
                 'avatar_url' => $user->avatar_url,
             ],
@@ -77,9 +78,11 @@ class AuthController extends Controller
     public function logout(Request $request): JsonResponse
     {
         try {
-            JWTAuth::invalidate(JWTAuth::getToken());
+            // parseToken() explicitly reads the bearer token from the request —
+            // invalidate() then blacklists its jti so it can never be reused.
+            JWTAuth::parseToken()->invalidate();
         } catch (JWTException $e) {
-            // Token already invalid or expired
+            // Token missing, already invalid or expired
         }
 
         return response()->json(['message' => 'Logged out successfully.']);
@@ -93,18 +96,18 @@ class AuthController extends Controller
         $user = $request->user();
 
         return response()->json([
-            'id'               => $user->id,
-            'name'             => $user->name,
-            'email'            => $user->email,
-            'phone'            => $user->phone,
-            'role'             => $user->role,
-            'kyc_status'       => $user->kyc_status,
-            'wallet_balance'   => $user->wallet_balance,
-            'avatar_url'       => $user->avatar_url,
-            'referral_code'    => $user->referral_code,
-            'email_verified'   => !is_null($user->email_verified_at),
+            'id' => $user->id,
+            'name' => $user->name,
+            'email' => $user->email,
+            'phone' => $user->phone,
+            'role' => $user->role,
+            'kyc_status' => $user->kyc_status,
+            'wallet_balance' => $user->wallet_balance,
+            'avatar_url' => $user->avatar_url,
+            'referral_code' => $user->referral_code,
+            'email_verified' => ! is_null($user->email_verified_at),
             'two_factor_enabled' => $user->two_factor_enabled,
-            'created_at'       => $user->created_at->toISOString(),
+            'created_at' => $user->created_at->toISOString(),
         ]);
     }
 }

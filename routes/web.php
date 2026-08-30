@@ -4,29 +4,29 @@ use App\Http\Controllers\Admin;
 use App\Http\Controllers\AgentController;
 use App\Http\Controllers\AssetController;
 use App\Http\Controllers\AssetSearchController;
-use App\Http\Controllers\Auth\SensitiveOpController;
-use App\Http\Controllers\Auth\TwoFactorController;
-use App\Http\Controllers\CorporateController;
-use App\Http\Controllers\EscrowController;
-use App\Http\Controllers\PaystackController;
-use App\Http\Controllers\PublicController;
-use App\Http\Controllers\SubscriptionController;
 use App\Http\Controllers\Auth\EmailVerificationController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterController;
-use App\Http\Controllers\CertificateController;
+use App\Http\Controllers\Auth\SensitiveOpController;
+use App\Http\Controllers\Auth\TwoFactorController;
 use App\Http\Controllers\CertificateAccessController;
+use App\Http\Controllers\CertificateController;
+use App\Http\Controllers\CorporateController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DocumentController;
+use App\Http\Controllers\EscrowController;
 use App\Http\Controllers\InspectionController;
-use App\Http\Controllers\KycController;
 use App\Http\Controllers\InvoiceController;
+use App\Http\Controllers\KycController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OwnershipTransferController;
+use App\Http\Controllers\PaystackController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\PublicController;
 use App\Http\Controllers\ReferralController;
 use App\Http\Controllers\StolenReportController;
+use App\Http\Controllers\SubscriptionController;
 use App\Http\Controllers\VerificationController;
 use App\Http\Controllers\WalletController;
 use Illuminate\Support\Facades\Route;
@@ -40,18 +40,18 @@ Route::get('/registry/search', [AssetSearchController::class, 'index'])->name('a
 Route::get('/registry/results', [AssetSearchController::class, 'search'])->name('asset.search.results');
 
 // ── Public / marketing pages ─────────────────────────────────────────────────
-Route::get('/',              [PublicController::class, 'home'])->name('home');
-Route::get('/about',         [PublicController::class, 'about'])->name('about');
-Route::get('/how-it-works',  [PublicController::class, 'howItWorks'])->name('how-it-works');
-Route::get('/pricing',       [PublicController::class, 'pricing'])->name('pricing');
-Route::get('/faq',           [PublicController::class, 'faq'])->name('faq');
-Route::get('/contact',       [PublicController::class, 'contact'])->name('contact');
-Route::post('/contact',      [PublicController::class, 'contactSubmit'])->name('contact.submit')->middleware('throttle:5,10');
+Route::get('/', [PublicController::class, 'home'])->name('home');
+Route::get('/about', [PublicController::class, 'about'])->name('about');
+Route::get('/how-it-works', [PublicController::class, 'howItWorks'])->name('how-it-works');
+Route::get('/pricing', [PublicController::class, 'pricing'])->name('pricing');
+Route::get('/faq', [PublicController::class, 'faq'])->name('faq');
+Route::get('/contact', [PublicController::class, 'contact'])->name('contact');
+Route::post('/contact', [PublicController::class, 'contactSubmit'])->name('contact.submit')->middleware('throttle:5,10');
 
 // ── Legal pages ──────────────────────────────────────────────────────────────
 Route::get('/legal/privacy', [PublicController::class, 'privacy'])->name('legal.privacy');
-Route::get('/legal/terms',   [PublicController::class, 'terms'])->name('legal.terms');
-Route::get('/legal/refund',  [PublicController::class, 'refund'])->name('legal.refund');
+Route::get('/legal/terms', [PublicController::class, 'terms'])->name('legal.terms');
+Route::get('/legal/refund', [PublicController::class, 'refund'])->name('legal.refund');
 
 // Certificate verify (rate-limited to prevent enumeration)
 
@@ -59,18 +59,18 @@ Route::get('/verify/{number}', [CertificateController::class, 'verify'])
     ->middleware('throttle:30,1')->name('certificates.verify');
 
 // Transfer confirmation — GET shows review page (public), POST requires auth + email match
-Route::get('/transfer/confirm/{token}',  [OwnershipTransferController::class, 'showConfirm'])->name('transfers.confirm')->middleware('throttle:10,60');
+Route::get('/transfer/confirm/{token}', [OwnershipTransferController::class, 'showConfirm'])->name('transfers.confirm')->middleware('throttle:10,60');
 Route::post('/transfer/confirm/{token}', [OwnershipTransferController::class, 'confirm'])->name('transfers.confirm.post')
     ->middleware(['auth', 'throttle:5,1']);
 
 // Two-factor verification (auth required, but before 2FA check — so NOT inside the 2fa middleware group)
 Route::middleware('auth')->group(function () {
-    Route::get('/two-factor/verify',  [TwoFactorController::class, 'showVerify'])->name('two-factor.verify');
+    Route::get('/two-factor/verify', [TwoFactorController::class, 'showVerify'])->name('two-factor.verify');
     Route::post('/two-factor/verify', [TwoFactorController::class, 'verify'])->name('two-factor.verify.post');
-    Route::get('/two-factor/setup',   [TwoFactorController::class, 'setup'])->name('two-factor.setup');
+    Route::get('/two-factor/setup', [TwoFactorController::class, 'setup'])->name('two-factor.setup');
     Route::post('/two-factor/enable', [TwoFactorController::class, 'enable'])->name('two-factor.enable');
-    Route::post('/two-factor/disable',[TwoFactorController::class, 'disable'])->name('two-factor.disable');
-    Route::get('/sensitive-op/verify',  [SensitiveOpController::class, 'showVerify'])->name('sensitive-op.verify');
+    Route::post('/two-factor/disable', [TwoFactorController::class, 'disable'])->name('two-factor.disable');
+    Route::get('/sensitive-op/verify', [SensitiveOpController::class, 'showVerify'])->name('sensitive-op.verify');
     Route::post('/sensitive-op/verify', [SensitiveOpController::class, 'verify'])->name('sensitive-op.verify.post')->middleware('throttle:10,1');
 });
 
@@ -106,10 +106,10 @@ Route::middleware('auth')->group(function () {
     // Verified user routes
     // KYC - available to all verified users (no subscription required)
     Route::middleware(['verified', 'two_factor'])->group(function () {
-        Route::get('/kyc',                   [KycController::class, 'index'])->name('kyc.index');
-        Route::post('/kyc/upload',           [KycController::class, 'upload'])->name('kyc.upload')->middleware(['two_factor:sensitive', 'throttle:5,30']);
-        Route::get('/kyc/{doc}/download',    [KycController::class, 'download'])->name('kyc.download');
-        Route::get('/kyc/{doc}/view',        [KycController::class, 'viewFile'])->name('kyc.view');
+        Route::get('/kyc', [KycController::class, 'index'])->name('kyc.index');
+        Route::post('/kyc/upload', [KycController::class, 'upload'])->name('kyc.upload')->middleware(['two_factor:sensitive', 'throttle:5,30']);
+        Route::get('/kyc/{doc}/download', [KycController::class, 'download'])->name('kyc.download');
+        Route::get('/kyc/{doc}/view', [KycController::class, 'viewFile'])->name('kyc.view');
     });
 
     // Subscription-required routes
@@ -126,9 +126,9 @@ Route::middleware('auth')->group(function () {
         Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
 
         // Login devices
-        Route::get('/profile/devices',                         [ProfileController::class, 'devices'])->name('profile.devices');
-        Route::patch('/profile/devices/{device}/trust',        [ProfileController::class, 'trustDevice'])->name('profile.devices.trust');
-        Route::delete('/profile/devices/{device}',             [ProfileController::class, 'removeDevice'])->name('profile.devices.remove');
+        Route::get('/profile/devices', [ProfileController::class, 'devices'])->name('profile.devices');
+        Route::patch('/profile/devices/{device}/trust', [ProfileController::class, 'trustDevice'])->name('profile.devices.trust');
+        Route::delete('/profile/devices/{device}', [ProfileController::class, 'removeDevice'])->name('profile.devices.remove');
 
         // Assets
         Route::get('/assets', [AssetController::class, 'index'])->name('assets.index');
@@ -140,8 +140,8 @@ Route::middleware('auth')->group(function () {
         Route::post('/assets/{asset}/submit-verification', [AssetController::class, 'submitForVerification'])->name('assets.submit');
 
         // Stolen / Found reporting
-        Route::post('/assets/{asset}/report-stolen', [\App\Http\Controllers\StolenReportController::class, 'store'])->name('assets.report-stolen')->middleware('throttle:3,60');
-        Route::post('/assets/{asset}/mark-found',    [\App\Http\Controllers\StolenReportController::class, 'markFound'])->name('assets.mark-found');
+        Route::post('/assets/{asset}/report-stolen', [StolenReportController::class, 'store'])->name('assets.report-stolen')->middleware('throttle:3,60');
+        Route::post('/assets/{asset}/mark-found', [StolenReportController::class, 'markFound'])->name('assets.mark-found');
 
         // Verifications
         Route::get('/verifications', [VerificationController::class, 'index'])->name('verifications.index');
@@ -258,14 +258,14 @@ Route::middleware(['auth', 'verified', 'admin'])->prefix(env('ADMIN_PATH', 'admi
     Route::delete('/roles/{role}', [Admin\RoleController::class, 'destroy'])->name('roles.destroy');
 
     // KYC admin
-    Route::get('/kyc',                          [KycController::class, 'adminIndex'])->name('kyc.index');
-    Route::get('/kyc/{doc}/review',             [KycController::class, 'adminReview'])->name('kyc.review');
-    Route::post('/kyc/{doc}/approve',           [KycController::class, 'adminApprove'])->name('kyc.approve');
-    Route::post('/kyc/{doc}/reject',            [KycController::class, 'adminReject'])->name('kyc.reject');
-    Route::post('/kyc/{doc}/set-status',        [KycController::class, 'adminSetStatus'])->name('kyc.set-status');
-    Route::get('/kyc/{doc}/download',           [KycController::class, 'download'])->name('kyc.admin.download');
-    Route::get('/kyc/{doc}/view',               [KycController::class, 'viewFile'])->name('kyc.admin.view');
-    Route::post('/users/{user}/kyc/status',     [KycController::class, 'adminSetUserStatus'])->name('kyc.user.status');
+    Route::get('/kyc', [KycController::class, 'adminIndex'])->name('kyc.index');
+    Route::get('/kyc/{doc}/review', [KycController::class, 'adminReview'])->name('kyc.review');
+    Route::post('/kyc/{doc}/approve', [KycController::class, 'adminApprove'])->name('kyc.approve');
+    Route::post('/kyc/{doc}/reject', [KycController::class, 'adminReject'])->name('kyc.reject');
+    Route::post('/kyc/{doc}/set-status', [KycController::class, 'adminSetStatus'])->name('kyc.set-status');
+    Route::get('/kyc/{doc}/download', [KycController::class, 'download'])->name('kyc.admin.download');
+    Route::get('/kyc/{doc}/view', [KycController::class, 'viewFile'])->name('kyc.admin.view');
+    Route::post('/users/{user}/kyc/status', [KycController::class, 'adminSetUserStatus'])->name('kyc.user.status');
 
     // Exports
     Route::get('/exports', [Admin\ExportController::class, 'index'])->name('exports.index');
@@ -314,7 +314,6 @@ Route::middleware(['auth', 'verified', 'admin'])->prefix(env('ADMIN_PATH', 'admi
         Route::post('/settings', [Admin\SettingsController::class, 'update'])->name('settings.update');
         Route::post('/settings/general', [Admin\SettingsController::class, 'updateGeneral'])->name('settings.general');
         Route::post('/settings/payments', [Admin\SettingsController::class, 'updatePayments'])->name('settings.payments');
-        Route::post('/settings/social', [Admin\SettingsController::class, 'updateSocialLogin'])->name('settings.social');
         Route::post('/settings/smtp', [Admin\SettingsController::class, 'updateSmtp'])->name('settings.smtp');
 
         Route::put('/plans/{plan}', [Admin\PlanController::class, 'update'])->name('plans.update');

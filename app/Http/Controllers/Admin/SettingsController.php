@@ -19,15 +19,15 @@ class SettingsController extends Controller
     public function updateGeneral(Request $request): RedirectResponse
     {
         $request->validate([
-            'app_name'                 => ['nullable', 'string', 'max:100'],
-            'app_description'          => ['nullable', 'string', 'max:500'],
-            'app_email'                => ['nullable', 'email'],
-            'app_phone'                => ['nullable', 'string', 'max:30'],
-            'app_address'              => ['nullable', 'string', 'max:300'],
-            'certificate_search_fee'   => ['nullable', 'numeric', 'min:0', 'max:100000'],
+            'app_name' => ['nullable', 'string', 'max:100'],
+            'app_description' => ['nullable', 'string', 'max:500'],
+            'app_email' => ['nullable', 'email'],
+            'app_phone' => ['nullable', 'string', 'max:30'],
+            'app_address' => ['nullable', 'string', 'max:300'],
+            'certificate_search_fee' => ['nullable', 'numeric', 'min:0', 'max:100000'],
         ]);
 
-        foreach (['app_name','app_description','app_email','app_phone','app_address'] as $key) {
+        foreach (['app_name', 'app_description', 'app_email', 'app_phone', 'app_address'] as $key) {
             Setting::set($key, $request->input($key, ''), 'general');
         }
 
@@ -50,34 +50,35 @@ class SettingsController extends Controller
 
         // Social media links — validate as https:// URLs to block javascript: URIs
         $request->validate([
-            'social_facebook'  => ['nullable', 'url', 'max:500'],
-            'social_twitter'   => ['nullable', 'url', 'max:500'],
+            'social_facebook' => ['nullable', 'url', 'max:500'],
+            'social_twitter' => ['nullable', 'url', 'max:500'],
             'social_instagram' => ['nullable', 'url', 'max:500'],
-            'social_linkedin'  => ['nullable', 'url', 'max:500'],
-            'social_youtube'   => ['nullable', 'url', 'max:500'],
-            'social_whatsapp'  => ['nullable', 'url', 'max:500'],
+            'social_linkedin' => ['nullable', 'url', 'max:500'],
+            'social_youtube' => ['nullable', 'url', 'max:500'],
+            'social_whatsapp' => ['nullable', 'url', 'max:500'],
         ]);
-        foreach (['social_facebook','social_twitter','social_instagram','social_linkedin','social_youtube','social_whatsapp'] as $key) {
+        foreach (['social_facebook', 'social_twitter', 'social_instagram', 'social_linkedin', 'social_youtube', 'social_whatsapp'] as $key) {
             Setting::set($key, $request->input($key, ''), 'social');
         }
 
         AuditLog::record('settings_updated', 'General settings updated');
+
         return back()->with('success', 'General settings saved.');
     }
 
     public function updatePayments(Request $request): RedirectResponse
     {
         $request->validate([
-            'paystack_public_key'          => ['nullable', 'string', 'max:255'],
-            'paystack_secret_key'          => ['nullable', 'string', 'max:255'],
-            'flutterwave_public_key'       => ['nullable', 'string', 'max:255'],
-            'flutterwave_secret_key'       => ['nullable', 'string', 'max:255'],
-            'stripe_key'                   => ['nullable', 'string', 'max:255'],
-            'stripe_secret'                => ['nullable', 'string', 'max:255'],
-            'bank_name'                    => ['nullable', 'string', 'max:100'],
-            'bank_account_number'          => ['nullable', 'digits_between:10,12'],
-            'bank_account_name'            => ['nullable', 'string', 'max:150'],
-            'bank_transfer_instructions'   => ['nullable', 'string', 'max:500'],
+            'paystack_public_key' => ['nullable', 'string', 'max:255'],
+            'paystack_secret_key' => ['nullable', 'string', 'max:255'],
+            'flutterwave_public_key' => ['nullable', 'string', 'max:255'],
+            'flutterwave_secret_key' => ['nullable', 'string', 'max:255'],
+            'stripe_key' => ['nullable', 'string', 'max:255'],
+            'stripe_secret' => ['nullable', 'string', 'max:255'],
+            'bank_name' => ['nullable', 'string', 'max:100'],
+            'bank_account_number' => ['nullable', 'digits_between:10,12'],
+            'bank_account_name' => ['nullable', 'string', 'max:150'],
+            'bank_transfer_instructions' => ['nullable', 'string', 'max:500'],
         ]);
 
         $secretKeys = ['paystack_secret_key', 'flutterwave_secret_key', 'stripe_secret'];
@@ -88,15 +89,23 @@ class SettingsController extends Controller
             if ($enabled) {
                 // Public keys are not sensitive
                 foreach (["{$gw}_public_key"] as $key) {
-                    if ($request->filled($key)) Setting::set($key, $request->input($key), 'payment');
+                    if ($request->filled($key)) {
+                        Setting::set($key, $request->input($key), 'payment');
+                    }
                 }
                 // Secret keys encrypted at rest
                 foreach (["{$gw}_secret_key"] as $key) {
-                    if ($request->filled($key)) Setting::setEncrypted($key, $request->input($key), 'payment');
+                    if ($request->filled($key)) {
+                        Setting::setEncrypted($key, $request->input($key), 'payment');
+                    }
                 }
                 if ($gw === 'stripe') {
-                    if ($request->filled('stripe_key'))    Setting::set('stripe_key',    $request->input('stripe_key'),    'payment');
-                    if ($request->filled('stripe_secret')) Setting::setEncrypted('stripe_secret', $request->input('stripe_secret'), 'payment');
+                    if ($request->filled('stripe_key')) {
+                        Setting::set('stripe_key', $request->input('stripe_key'), 'payment');
+                    }
+                    if ($request->filled('stripe_secret')) {
+                        Setting::setEncrypted('stripe_secret', $request->input('stripe_secret'), 'payment');
+                    }
                 }
             }
         }
@@ -110,49 +119,37 @@ class SettingsController extends Controller
         }
 
         AuditLog::record('settings_updated', 'Payment gateway settings updated');
-        return back()->with('success', 'Payment settings saved.')->with('active_tab', 'payments');
-    }
 
-    public function updateSocialLogin(Request $request): RedirectResponse
-    {
-        foreach (['google', 'facebook'] as $p) {
-            $enabled = $request->boolean("{$p}_login_enabled");
-            Setting::set("{$p}_login_enabled", $enabled ? '1' : '0', 'auth');
-            if ($enabled) {
-                if ($request->filled("{$p}_client_id"))     Setting::set("{$p}_client_id",          $request->input("{$p}_client_id"),     'auth');
-                if ($request->filled("{$p}_client_secret")) Setting::setEncrypted("{$p}_client_secret", $request->input("{$p}_client_secret"), 'auth');
-            }
-        }
-        AuditLog::record('settings_updated', 'Social login settings updated');
-        return back()->with('success', 'Social login settings saved.')->with('active_tab', 'social');
+        return back()->with('success', 'Payment settings saved.')->with('active_tab', 'payments');
     }
 
     public function updateSmtp(Request $request): RedirectResponse
     {
         $request->validate([
-            'mail_host'         => ['required', 'string', 'max:255'],
-            'mail_port'         => ['required', 'integer', 'between:1,65535'],
-            'mail_username'     => ['nullable', 'string', 'max:255'],
+            'mail_host' => ['required', 'string', 'max:255'],
+            'mail_port' => ['required', 'integer', 'between:1,65535'],
+            'mail_username' => ['nullable', 'string', 'max:255'],
             'mail_from_address' => ['required', 'email', 'max:255'],
-            'mail_from_name'    => ['required', 'string', 'max:100'],
+            'mail_from_name' => ['required', 'string', 'max:100'],
         ]);
-        foreach (['mail_host','mail_port','mail_username','mail_encryption','mail_from_address','mail_from_name'] as $key) {
+        foreach (['mail_host', 'mail_port', 'mail_username', 'mail_encryption', 'mail_from_address', 'mail_from_name'] as $key) {
             Setting::set($key, $request->input($key, ''), 'smtp');
         }
         if ($request->filled('mail_password')) {
             Setting::setEncrypted('mail_password', $request->input('mail_password'), 'smtp');
         }
         AuditLog::record('settings_updated', 'SMTP settings updated');
+
         return back()->with('success', 'SMTP settings saved.')->with('active_tab', 'smtp');
     }
 
     public function updateCaptcha(Request $request): RedirectResponse
     {
         $request->validate([
-            'captcha_driver'       => ['required', 'in:none,hcaptcha,recaptcha'],
-            'hcaptcha_site_key'    => ['nullable', 'string', 'max:200'],
-            'hcaptcha_secret_key'  => ['nullable', 'string', 'max:200'],
-            'recaptcha_site_key'   => ['nullable', 'string', 'max:200'],
+            'captcha_driver' => ['required', 'in:none,hcaptcha,recaptcha'],
+            'hcaptcha_site_key' => ['nullable', 'string', 'max:200'],
+            'hcaptcha_secret_key' => ['nullable', 'string', 'max:200'],
+            'recaptcha_site_key' => ['nullable', 'string', 'max:200'],
             'recaptcha_secret_key' => ['nullable', 'string', 'max:200'],
         ]);
 
@@ -173,10 +170,18 @@ class SettingsController extends Controller
         }
 
         AuditLog::record('settings_updated', "Captcha settings updated. Driver: {$driver}");
+
         return back()->with('success', 'Captcha settings saved.')->with('active_tab', 'captcha');
     }
 
     // Legacy aliases kept for existing routes
-    public function update(Request $request): RedirectResponse    { return $this->updateGeneral($request); }
-    public function smtpUpdate(Request $request): RedirectResponse{ return $this->updateSmtp($request); }
+    public function update(Request $request): RedirectResponse
+    {
+        return $this->updateGeneral($request);
+    }
+
+    public function smtpUpdate(Request $request): RedirectResponse
+    {
+        return $this->updateSmtp($request);
+    }
 }

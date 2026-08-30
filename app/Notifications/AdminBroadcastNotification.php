@@ -3,9 +3,10 @@
 namespace App\Notifications;
 
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
 
-class AdminBroadcastNotification extends Notification
+class AdminBroadcastNotification extends Notification implements ShouldQueue
 {
     use Queueable;
 
@@ -25,12 +26,12 @@ class AdminBroadcastNotification extends Notification
     public function toDatabase($notifiable): array
     {
         return [
-            'title'    => $this->title,
-            'message'  => $this->message,
-            'type'     => $this->type,
-            'url'      => $this->url,
-            'icon'     => $this->type,
-            'sent_by'  => $this->sentBy,
+            'title' => $this->title,
+            'message' => $this->message,
+            'type' => $this->type,
+            'url' => $this->url,
+            'icon' => $this->type,
+            'sent_by' => $this->sentBy,
         ];
     }
 }
