@@ -1,6 +1,6 @@
 # VerifyOwners LLC API Reference v1
 
-**Base URL:** `https://yourdomain.com/api/v1`  
+**Base URL:** `https://verifyowners.com/api/v1`  
 **Content-Type:** `application/json`  
 **Authentication:** Bearer Token (JWT - tymon/jwt-auth)
 
@@ -31,7 +31,7 @@ Authenticate a user and receive a JWT Bearer token.
 **Request Body:**
 ```json
 {
-    "email": "user@example.com",
+    "email": "user@verifyowners.com",
     "password": "secure_password",
     "totp_code": "123456"
 }
@@ -51,7 +51,7 @@ Authenticate a user and receive a JWT Bearer token.
     "user": {
         "id": 1,
         "name": "John Doe",
-        "email": "user@example.com",
+        "email": "user@verifyowners.com",
         "role": "user",
         "kyc_status": "verified",
         "avatar_url": "https://ui-avatars.com/api/?name=John+Doe&..."
@@ -110,7 +110,7 @@ Get the authenticated user's profile.
 {
     "id": 1,
     "name": "John Doe",
-    "email": "user@example.com",
+    "email": "user@verifyowners.com",
     "phone": "+2348012345678",
     "role": "user",
     "kyc_status": "verified",

@@ -165,7 +165,7 @@ API keys are entered from the admin panel — **Super Admin → Settings → Pay
 Enable and configure from **Super Admin → Settings → Social Login**. The OAuth callback URL to register is:
 
 ```
-https://yourdomain.com/auth/{provider}/callback
+https://verifyowners.com/auth/{provider}/callback
 ```
 
 ### Email / SMTP
@@ -283,7 +283,7 @@ The REST API is secured with JWT bearer tokens (tymon/jwt-auth). Generate the si
 POST /api/auth/login
 Content-Type: application/json
 
-{"email": "user@example.com", "password": "secret"}
+{"email": "user@verifyowners.com", "password": "secret"}
 ```
 
 ```json
