@@ -6,6 +6,7 @@ use App\Models\Role;
 use App\Models\Setting;
 use App\Models\SubscriptionPlan;
 use App\Models\User;
+use App\Models\UserSubscription;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 
@@ -28,53 +29,8 @@ class DatabaseSeeder extends Seeder
             Role::firstOrCreate(['slug' => $role['slug']], $role);
         }
 
-        // Super Admin
-        $superAdmin = User::updateOrCreate(
-            ['email' => 'admin@verifyowners.com'],
-            [
-                'name' => 'Super Admin',
-                'email' => 'admin@verifyowners.com',
-                'phone' => '+234 800 000 0001',
-                'password' => Hash::make('Admin@123456'),
-                'role' => 'super_admin',
-                'kyc_status' => 'verified',
-                'kyc_verified_at' => now(),
-                'is_active' => true,
-                'email_verified_at' => now(),
-            ]
-        );
-
-        // Admin user
-        User::updateOrCreate(
-            ['email' => 'verifier@verifyowners.com'],
-            [
-                'name' => 'Verification Officer',
-                'email' => 'verifier@verifyowners.com',
-                'phone' => '+234 800 000 0002',
-                'password' => Hash::make('Admin@123456'),
-                'role' => 'admin',
-                'kyc_status' => 'verified',
-                'kyc_verified_at' => now(),
-                'is_active' => true,
-                'email_verified_at' => now(),
-            ]
-        );
-
-        // Test user
-        User::updateOrCreate(
-            ['email' => 'user@verifyowners.com'],
-            [
-                'name' => 'John Adeyemi',
-                'email' => 'user@verifyowners.com',
-                'phone' => '+234 800 000 0003',
-                'password' => Hash::make('User@123456'),
-                'role' => 'user',
-                'is_active' => true,
-                'email_verified_at' => now(),
-            ]
-        );
-
-        // Subscription plans
+        // Subscription plans (seeded before users so we can assign the free
+        // plan to every seeded account, matching the web registration flow)
         $plans = [
             [
                 'name' => 'Free',
@@ -116,6 +72,59 @@ class DatabaseSeeder extends Seeder
 
         foreach ($plans as $plan) {
             SubscriptionPlan::updateOrCreate(['slug' => $plan['slug']], $plan);
+        }
+
+        // Seeded users — each gets the free plan by default, mirroring the
+        // web/API registration flow. Idempotent: skips users that already
+        // have an active subscription (so re-seeding never duplicates rows).
+        $freePlan = SubscriptionPlan::where('slug', 'free')->first();
+
+        $users = [
+            [
+                'email' => 'admin@verifyowners.com',
+                'name' => 'Super Admin',
+                'phone' => '+234 800 000 0001',
+                'password' => Hash::make('Admin@123456'),
+                'role' => 'super_admin',
+                'kyc_status' => 'verified',
+                'kyc_verified_at' => now(),
+                'is_active' => true,
+                'email_verified_at' => now(),
+            ],
+            [
+                'email' => 'verifier@verifyowners.com',
+                'name' => 'Verification Officer',
+                'phone' => '+234 800 000 0002',
+                'password' => Hash::make('Admin@123456'),
+                'role' => 'admin',
+                'kyc_status' => 'verified',
+                'kyc_verified_at' => now(),
+                'is_active' => true,
+                'email_verified_at' => now(),
+            ],
+            [
+                'email' => 'user@verifyowners.com',
+                'name' => 'John Adeyemi',
+                'phone' => '+234 800 000 0003',
+                'password' => Hash::make('User@123456'),
+                'role' => 'user',
+                'is_active' => true,
+                'email_verified_at' => now(),
+            ],
+        ];
+
+        foreach ($users as $attrs) {
+            $user = User::updateOrCreate(['email' => $attrs['email']], $attrs);
+
+            if ($freePlan && ! $user->subscription()->exists()) {
+                UserSubscription::create([
+                    'user_id' => $user->id,
+                    'plan_id' => $freePlan->id,
+                    'status' => 'active',
+                    'starts_at' => now(),
+                    'ends_at' => now()->addDays($freePlan->duration_days),
+                ]);
+            }
         }
 
         // Platform settings
