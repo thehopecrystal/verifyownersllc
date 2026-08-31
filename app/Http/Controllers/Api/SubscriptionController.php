@@ -109,7 +109,7 @@ class SubscriptionController extends Controller
         $subscription = UserSubscription::create([
             'user_id'   => $user->id,
             'plan_id'   => $plan->id,
-            'status'    => 'pending',
+            'status'    => 'active',
             'starts_at' => now(),
             'ends_at'   => now()->addDays($plan->duration_days),
         ]);

@@ -29,7 +29,8 @@ return new class extends Migration
             $table->id();
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
             $table->foreignId('plan_id')->constrained('subscription_plans')->cascadeOnDelete();
-            $table->enum('status', ['active', 'expired', 'cancelled'])->default('active');
+            // 'pending' covers subscriptions created before payment completes
+            $table->enum('status', ['pending', 'active', 'expired', 'cancelled'])->default('active');
             $table->dateTime('starts_at');
             $table->dateTime('ends_at');
             $table->timestamps();

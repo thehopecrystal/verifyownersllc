@@ -1,0 +1,72 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+class NotificationController extends Controller
+{
+    /**
+     * List the authenticated user's notifications (unread first).
+     */
+    public function index(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        $notifications = $user->notifications()
+            ->orderByRaw('read_at IS NULL DESC')
+            ->orderByDesc('created_at')
+            ->paginate(min((int) $request->input('per_page', 20), 100));
+
+        return response()->json([
+            'unread_count' => $user->unreadNotifications->count(),
+            'data'         => collect($notifications->items())->map(fn ($n) => [
+                'id'         => $n->id,
+                'type'       => class_basename($n->type),
+                'data'       => $n->data,
+                'read_at'    => $n->read_at?->toISOString(),
+                'created_at' => $n->created_at->toISOString(),
+            ]),
+            'pagination' => [
+                'current_page' => $notifications->currentPage(),
+                'last_page'    => $notifications->lastPage(),
+                'per_page'     => $notifications->perPage(),
+                'total'        => $notifications->total(),
+            ],
+        ]);
+    }
+
+    /**
+     * Mark a single notification as read.
+     */
+    public function markRead(Request $request, string $id): JsonResponse
+    {
+        $notification = $request->user()->notifications()->findOrFail($id);
+        $notification->markAsRead();
+
+        return response()->json(['message' => 'Notification marked as read.']);
+    }
+
+    /**
+     * Mark every notification as read.
+     */
+    public function markAllRead(Request $request): JsonResponse
+    {
+        $request->user()->unreadNotifications->markAsRead();
+
+        return response()->json(['message' => 'All notifications marked as read.']);
+    }
+
+    /**
+     * Delete a notification.
+     */
+    public function destroy(Request $request, string $id): JsonResponse
+    {
+        $notification = $request->user()->notifications()->findOrFail($id);
+        $notification->delete();
+
+        return response()->json(['message' => 'Notification deleted.']);
+    }
+}

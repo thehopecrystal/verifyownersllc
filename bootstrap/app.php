@@ -2,6 +2,8 @@
 
 use App\Http\Middleware\ActiveUserMiddleware;
 use App\Http\Middleware\AdminMiddleware;
+use App\Http\Middleware\ApiSubscriptionRequired;
+use App\Http\Middleware\KycMiddleware;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SubscriptionRequiredMiddleware;
 use App\Http\Middleware\SuperAdminMiddleware;
@@ -28,6 +30,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'active_user' => ActiveUserMiddleware::class,
             'two_factor' => TwoFactorMiddleware::class,
             'subscription_required' => SubscriptionRequiredMiddleware::class,
+            'subscription.api' => ApiSubscriptionRequired::class,
+            'kyc' => KycMiddleware::class,
         ]);
 
         // Paystack cannot provide a CSRF token — exempt the webhook
