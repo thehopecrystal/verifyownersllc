@@ -18,7 +18,6 @@ use Illuminate\Auth\Events\Registered;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -41,32 +40,43 @@ class AuthController extends Controller
             'email' => ['required', 'email'],
             'password' => ['required', 'string'],
             'totp_code' => ['nullable', 'string', 'digits:6'],
+            'recovery_code' => ['nullable', 'string', 'max:16'],
         ]);
 
-        $credentials = $request->only('email', 'password');
+        // Resolve the user explicitly by credentials. The previous
+        // JWTAuth::attempt() + Auth::user() chain only worked by accident:
+        // attempt() authenticates "once" on the DEFAULT guard (web), so
+        // Auth::user() read the user back from the session guard — that has
+        // nothing to do with the JWT guard the token is issued for, and it
+        // returns null whenever the guards do not share state.
+        $user = User::where('email', $validated['email'])->first();
 
-        if (! JWTAuth::attempt($credentials)) {
+        if (! $user || ! Hash::check($validated['password'], $user->password)) {
             throw ValidationException::withMessages([
                 'email' => ['The provided credentials are incorrect.'],
             ]);
         }
 
-        $user = Auth::user();
-
         if ($user->two_factor_enabled) {
-            if (empty($validated['totp_code'])) {
-                JWTAuth::invalidate(JWTAuth::getToken());
+            $totp = $validated['totp_code'] ?? null;
+            $recovery = $validated['recovery_code'] ?? null;
 
+            if ($totp === null && $recovery === null) {
+                // No token has been minted yet — nothing to invalidate.
                 return response()->json([
                     'two_factor_required' => true,
                     'message' => 'This account requires a two-factor authentication code.',
                 ], 401);
             }
 
-            $valid = (new Google2FA)->verifyKey($user->two_factor_secret, $validated['totp_code']);
-
-            if (! $valid) {
-                JWTAuth::invalidate(JWTAuth::getToken());
+            if ($recovery !== null) {
+                // One-time recovery code — consumed on successful use
+                if (! $user->verifyAndConsumeRecoveryCode($recovery)) {
+                    throw ValidationException::withMessages([
+                        'recovery_code' => ['The recovery code is invalid or has already been used.'],
+                    ]);
+                }
+            } elseif (! (new Google2FA)->verifyKey($user->two_factor_secret, $totp)) {
                 throw ValidationException::withMessages([
                     'totp_code' => ['The two-factor authentication code is invalid.'],
                 ]);
@@ -355,7 +365,42 @@ class AuthController extends Controller
         Cache::forget("2fa_setup:{$user->id}");
         AuditLog::record('two_factor_enabled_api', 'Two-factor authentication enabled via API');
 
-        return response()->json(['message' => 'Two-factor authentication has been enabled.']);
+        // One-time display of recovery codes for when the device is lost
+        $codes = $user->generateRecoveryCodes();
+
+        return response()->json([
+            'message' => 'Two-factor authentication has been enabled.',
+            'recovery_codes' => $codes,
+        ]);
+    }
+
+    /**
+     * Regenerate 2FA recovery codes (password required). Any previously
+     * issued codes stop working immediately.
+     */
+    public function twoFactorRegenerateCodes(Request $request): JsonResponse
+    {
+        $request->validate(['password' => ['required', 'string']]);
+
+        $user = $request->user();
+
+        if (! $user->two_factor_enabled) {
+            return response()->json(['message' => 'Enable two-factor authentication first.'], 400);
+        }
+
+        if (! Hash::check($request->password, $user->password)) {
+            throw ValidationException::withMessages([
+                'password' => ['The password you entered is incorrect.'],
+            ]);
+        }
+
+        $codes = $user->generateRecoveryCodes();
+        AuditLog::record('two_factor_recovery_codes_regenerated', '2FA recovery codes regenerated via API');
+
+        return response()->json([
+            'message' => 'New recovery codes generated. Old codes no longer work.',
+            'recovery_codes' => $codes,
+        ]);
     }
 
     /**
@@ -373,10 +418,11 @@ class AuthController extends Controller
             ]);
         }
 
-        DB::table('users')->where('id', $user->id)->update([
+        $user->forceFill([
             'two_factor_enabled' => false,
             'two_factor_secret' => null,
-        ]);
+            'two_factor_recovery_codes' => null,
+        ])->save();
 
         AuditLog::record('two_factor_disabled_api', 'Two-factor authentication disabled via API');
 
@@ -393,6 +439,7 @@ class AuthController extends Controller
             'kyc_status' => $user->kyc_status,
             'avatar_url' => $user->avatar_url,
             'email_verified' => ! is_null($user->email_verified_at),
+            'two_factor_enabled' => (bool) $user->two_factor_enabled,
         ];
 
         if ($detailed) {
@@ -401,6 +448,9 @@ class AuthController extends Controller
             $data['wallet_balance'] = (float) $user->wallet_balance;
             $data['referral_code'] = $user->referral_code;
             $data['two_factor_enabled'] = (bool) $user->two_factor_enabled;
+            $data['two_factor_recovery_codes_remaining'] = $user->two_factor_enabled
+                ? $user->recoveryCodesRemaining()
+                : 0;
             $data['created_at'] = $user->created_at?->toISOString();
         }
 

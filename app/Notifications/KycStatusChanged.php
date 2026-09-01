@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Models\NotificationPreference;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -18,7 +19,25 @@ class KycStatusChanged extends Notification implements ShouldQueue
 
     public function via($notifiable): array
     {
-        return ['database', 'mail'];
+        $channels = ['database', 'mail'];
+
+        if (NotificationPreference::wantsSms($notifiable, $this->smsType())) {
+            $channels[] = 'sms';
+        }
+
+        return $channels;
+    }
+
+    public function smsType(): string
+    {
+        return 'kyc';
+    }
+
+    public function toSms($notifiable): string
+    {
+        return $this->status === 'verified'
+            ? 'VerifyOwners: Your KYC verification was approved. You now have full access.'
+            : 'VerifyOwners: Your KYC document was rejected. Please re-upload a valid document.';
     }
 
     public function toMail($notifiable): MailMessage

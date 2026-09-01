@@ -16,7 +16,8 @@ class ApiSubscriptionRequired
     {
         $user = $request->user();
 
-        if ($user && ! $user->isAdmin() && ! $user->subscription()->exists()) {
+        // Admins bypass; everyone else needs an active AND unexpired subscription
+        if ($user && ! $user->isAdmin() && ! $user->hasActiveSubscription()) {
             return response()->json([
                 'message' => 'An active subscription is required to access this endpoint.',
                 'code' => 'subscription_required',

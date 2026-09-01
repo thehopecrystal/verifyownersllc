@@ -19,9 +19,17 @@ class UserSubscription extends Model
 
     public function isActive(): bool
     {
-        return $this->status === 'active' && $this->ends_at->isFuture();
+        // A null ends_at means no fixed expiry (lifetime/manual grants)
+        return $this->status === 'active' && ($this->ends_at === null || $this->ends_at->isFuture());
     }
 
-    public function user(): BelongsTo { return $this->belongsTo(User::class); }
-    public function plan(): BelongsTo { return $this->belongsTo(SubscriptionPlan::class, 'plan_id'); }
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function plan(): BelongsTo
+    {
+        return $this->belongsTo(SubscriptionPlan::class, 'plan_id');
+    }
 }

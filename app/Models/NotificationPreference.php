@@ -28,6 +28,19 @@ class NotificationPreference extends Model
         );
     }
 
+    /**
+     * Whether the user wants this notification type delivered by SMS.
+     * Requires a phone number on the account.
+     */
+    public static function wantsSms($notifiable, string $type): bool
+    {
+        if (empty($notifiable->phone)) {
+            return false;
+        }
+
+        return static::getForUser($notifiable->id, $type)->sms_enabled;
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

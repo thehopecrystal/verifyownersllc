@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Models\NotificationPreference;
 use App\Models\VerificationRequest;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -16,7 +17,27 @@ class VerificationStatusChanged extends Notification implements ShouldQueue
 
     public function via($notifiable): array
     {
-        return ['database', 'mail'];
+        $channels = ['database', 'mail'];
+
+        if (NotificationPreference::wantsSms($notifiable, $this->smsType())) {
+            $channels[] = 'sms';
+        }
+
+        return $channels;
+    }
+
+    public function smsType(): string
+    {
+        return 'verification';
+    }
+
+    public function toSms($notifiable): string
+    {
+        return sprintf(
+            'VerifyOwners: Verification for "%s" is now %s.',
+            $this->verification->asset->title,
+            $this->verification->status_label,
+        );
     }
 
     public function toMail($notifiable): MailMessage

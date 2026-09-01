@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Models\NotificationPreference;
 use App\Models\OwnershipTransferRequest;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -16,7 +17,27 @@ class TransferRequestReceived extends Notification implements ShouldQueue
 
     public function via($notifiable): array
     {
-        return ['database', 'mail'];
+        $channels = ['database', 'mail'];
+
+        if (NotificationPreference::wantsSms($notifiable, $this->smsType())) {
+            $channels[] = 'sms';
+        }
+
+        return $channels;
+    }
+
+    public function smsType(): string
+    {
+        return 'transfer';
+    }
+
+    public function toSms($notifiable): string
+    {
+        return sprintf(
+            'VerifyOwners: %s requested to transfer "%s" to you. Review it within 72 hours.',
+            $this->transfer->currentOwner->name,
+            $this->transfer->asset->title,
+        );
     }
 
     public function toMail($notifiable): MailMessage

@@ -70,6 +70,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/two-factor/setup', [TwoFactorController::class, 'setup'])->name('two-factor.setup');
     Route::post('/two-factor/enable', [TwoFactorController::class, 'enable'])->name('two-factor.enable');
     Route::post('/two-factor/disable', [TwoFactorController::class, 'disable'])->name('two-factor.disable');
+    Route::get('/two-factor/codes', [TwoFactorController::class, 'showCodes'])->name('two-factor.codes');
+    Route::post('/two-factor/codes/regenerate', [TwoFactorController::class, 'regenerateCodes'])->name('two-factor.codes.regenerate');
     Route::get('/sensitive-op/verify', [SensitiveOpController::class, 'showVerify'])->name('sensitive-op.verify');
     Route::post('/sensitive-op/verify', [SensitiveOpController::class, 'verify'])->name('sensitive-op.verify.post')->middleware('throttle:10,1');
 });
@@ -320,5 +322,7 @@ Route::middleware(['auth', 'verified', 'admin'])->prefix(env('ADMIN_PATH', 'admi
         Route::post('/plans/{plan}/toggle', [Admin\PlanController::class, 'toggleActive'])->name('plans.toggle');
 
         Route::post('/settings/captcha', [Admin\SettingsController::class, 'updateCaptcha'])->name('settings.captcha');
+
+        Route::post('/settings/sms', [Admin\SettingsController::class, 'updateSms'])->name('settings.sms');
     });
 });

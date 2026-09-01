@@ -12,7 +12,8 @@ class SubscriptionRequiredMiddleware
     {
         $user = auth()->user();
 
-        if ($user && !$user->isAdmin() && !$user->subscription()->exists()) {
+        // Admins bypass; everyone else needs an active AND unexpired subscription
+        if ($user && ! $user->isAdmin() && ! $user->hasActiveSubscription()) {
             return redirect()->route('pricing')
                 ->with('warning', 'A subscription is required to access this area. Please choose a plan.');
         }

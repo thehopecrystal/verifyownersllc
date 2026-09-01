@@ -10,6 +10,7 @@
         ['id' => 'payments', 'label' => 'Payments',          'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/>'],
         ['id' => 'smtp',     'label' => 'Email / SMTP',      'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>'],
         ['id' => 'captcha',  'label' => 'Captcha',           'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>'],
+        ['id' => 'sms',      'label' => 'SMS Notifications', 'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>'],
         ['id' => 'pricing',  'label' => 'Pricing Plans',     'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>'],
         ['id' => 'roles',    'label' => 'User Roles',        'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>'],
     ];
@@ -464,6 +465,86 @@
         </div>
     </div>
 
+    {{-- ── SMS NOTIFICATIONS ───────────────────────────────────────────────────── --}}
+    <div class="tab-panel {{ $activeTab === 'sms' ? '' : 'hidden' }}" id="panel-sms">
+        @php $currentSmsProvider = \App\Models\Setting::get('sms_provider', 'none') ?? 'none'; @endphp
+        <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-gray-100 dark:border-slate-700 overflow-hidden">
+            <div class="px-6 py-4 border-b border-gray-100 dark:border-slate-700 flex items-center gap-3">
+                <div class="w-8 h-8 bg-purple-100 dark:bg-purple-900/30 rounded-lg flex items-center justify-center">
+                    <svg class="w-4 h-4 text-purple-600 dark:text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
+                </div>
+                <div>
+                    <h3 class="font-semibold text-gray-900 dark:text-gray-100">SMS Notifications</h3>
+                    <p class="text-xs text-gray-500 dark:text-slate-400">Deliver KYC, transfer and verification alerts by text message (powered by the user's SMS preference)</p>
+                </div>
+            </div>
+            <div class="p-6">
+                <form method="POST" action="{{ route('admin.settings.sms') }}" class="space-y-6">
+                    @csrf
+
+                    {{-- Provider selector --}}
+                    <div>
+                        <label class="form-label mb-3">SMS Provider</label>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            @foreach([
+                                ['value'=>'none',   'label'=>'Disabled',     'desc'=>'No SMS messages are sent', 'icon'=>'<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/>'],
+                                ['value'=>'termii', 'label'=>'Termii',       'desc'=>'Nigeria-first SMS · termii.com', 'icon'=>'<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>'],
+                            ] as $provider)
+                            <label class="sms-provider-card cursor-pointer rounded-xl border-2 p-4 transition-all
+                                {{ $currentSmsProvider === $provider['value']
+                                    ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20 dark:border-blue-500'
+                                    : 'border-gray-200 dark:border-slate-600 hover:border-blue-300 dark:hover:border-blue-600' }}">
+                                <input type="radio" name="sms_provider" value="{{ $provider['value'] }}"
+                                    class="sr-only sms-provider-radio"
+                                    {{ $currentSmsProvider === $provider['value'] ? 'checked' : '' }}
+                                    onchange="toggleSmsFields()">
+                                <div class="flex items-start gap-3">
+                                    <div class="w-9 h-9 bg-gray-100 dark:bg-slate-700 rounded-lg flex items-center justify-center flex-shrink-0">
+                                        <svg class="w-4 h-4 text-gray-600 dark:text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">{!! $provider['icon'] !!}</svg>
+                                    </div>
+                                    <div>
+                                        <p class="text-sm font-semibold text-gray-900 dark:text-gray-100">{{ $provider['label'] }}</p>
+                                        <p class="text-xs text-gray-500 dark:text-slate-400">{{ $provider['desc'] }}</p>
+                                    </div>
+                                </div>
+                            </label>
+                            @endforeach
+                        </div>
+                    </div>
+
+                    {{-- Termii credentials --}}
+                    <div id="termii-fields" class="{{ $currentSmsProvider === 'termii' ? '' : 'hidden' }} space-y-4 p-4 bg-gray-50 dark:bg-slate-700/50 rounded-xl border border-gray-200 dark:border-slate-600">
+                        <div class="flex items-center gap-2 mb-1">
+                            <span class="text-sm font-semibold text-gray-800 dark:text-gray-200">Termii Configuration</span>
+                            <a href="https://termii.com/" target="_blank" rel="noopener" class="text-xs text-blue-600 hover:underline">Get an API key →</a>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="form-label text-xs">Sender ID <span class="text-gray-400 font-normal">(max 11 chars)</span></label>
+                                <input type="text" name="termii_sender_id"
+                                    value="{{ \App\Models\Setting::get('termii_sender_id') }}"
+                                    class="form-input" maxlength="11" placeholder="VerifyOwners">
+                            </div>
+                            <div>
+                                <label class="form-label text-xs">API Key <span class="text-gray-400 font-normal">(stored encrypted)</span></label>
+                                <input type="password" name="termii_api_key"
+                                    class="form-input font-mono text-xs"
+                                    placeholder="{{ \App\Models\Setting::getEncrypted('termii_api_key') !== '' ? '••••••••••••••• (saved — leave blank to keep)' : 'TL_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx' }}">
+                            </div>
+                        </div>
+                        <p class="text-xs text-gray-500 dark:text-slate-400">
+                            Messages are only sent to users who opted into SMS for that notification type and have a phone number on their account.
+                        </p>
+                    </div>
+
+                    <div class="flex justify-end pt-2">
+                        <button type="submit" class="btn-primary">Save SMS Settings</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
     {{-- ── PRICING PLANS ────────────────────────────────────────────────────────── --}}
     <div class="tab-panel {{ $activeTab === 'pricing' ? '' : 'hidden' }}" id="panel-pricing">
         @php $plans = \App\Models\SubscriptionPlan::orderBy('sort_order')->get(); @endphp
@@ -749,6 +830,31 @@ document.querySelectorAll('.captcha-driver-card').forEach(card => {
     card.addEventListener('click', () => {
         card.querySelector('input[type="radio"]').checked = true;
         toggleCaptchaFields();
+    });
+});
+
+function toggleSmsFields() {
+    const selected = document.querySelector('input[name="sms_provider"]:checked')?.value ?? 'none';
+    document.getElementById('termii-fields')?.classList.toggle('hidden', selected !== 'termii');
+
+    // Update card visual state
+    document.querySelectorAll('.sms-provider-card').forEach(card => {
+        const radio = card.querySelector('input[type="radio"]');
+        const isActive = radio.checked;
+        card.classList.toggle('border-blue-500', isActive);
+        card.classList.toggle('bg-blue-50', isActive);
+        card.classList.toggle('dark:bg-blue-900/20', isActive);
+        card.classList.toggle('dark:border-blue-500', isActive);
+        card.classList.toggle('border-gray-200', !isActive);
+        card.classList.toggle('dark:border-slate-600', !isActive);
+    });
+}
+
+// SMS card click targets the radio
+document.querySelectorAll('.sms-provider-card').forEach(card => {
+    card.addEventListener('click', () => {
+        card.querySelector('input[type="radio"]').checked = true;
+        toggleSmsFields();
     });
 });
 

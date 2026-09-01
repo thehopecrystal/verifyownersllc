@@ -73,6 +73,7 @@ Route::prefix('v1')->group(function () {
         Route::post('/two-factor/setup', [AuthController::class, 'twoFactorSetup'])->name('api.v1.two-factor.setup');
         Route::post('/two-factor/enable', [AuthController::class, 'twoFactorEnable'])->name('api.v1.two-factor.enable');
         Route::post('/two-factor/disable', [AuthController::class, 'twoFactorDisable'])->name('api.v1.two-factor.disable');
+        Route::post('/two-factor/recovery-codes', [AuthController::class, 'twoFactorRegenerateCodes'])->middleware('throttle:5,1')->name('api.v1.two-factor.recovery-codes');
 
         // KYC — available to all authenticated users (mirrors the web app)
         Route::get('/kyc', [KycController::class, 'index'])->name('api.v1.kyc.index');

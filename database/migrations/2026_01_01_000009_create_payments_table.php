@@ -31,8 +31,9 @@ return new class extends Migration
             $table->foreignId('plan_id')->constrained('subscription_plans')->cascadeOnDelete();
             // 'pending' covers subscriptions created before payment completes
             $table->enum('status', ['pending', 'active', 'expired', 'cancelled'])->default('active');
-            $table->dateTime('starts_at');
-            $table->dateTime('ends_at');
+            // Nullable — pending subscriptions have no active window until payment succeeds
+            $table->dateTime('starts_at')->nullable();
+            $table->dateTime('ends_at')->nullable();
             $table->timestamps();
         });
 

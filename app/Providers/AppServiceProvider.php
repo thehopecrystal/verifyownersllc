@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Models\Setting;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -16,6 +17,9 @@ class AppServiceProvider extends ServiceProvider
         if (app()->isProduction() && ! config('session.secure')) {
             Log::warning('SESSION_SECURE_COOKIE is not enabled in production. Session cookies will be transmitted over HTTP.');
         }
+
+        // Register the 'sms' notification channel (delivered via SmsService)
+        Notification::extend('sms', fn () => $this->app->make(\App\Channels\SmsChannel::class));
 
         // Load SMTP configuration from the database settings panel if available.
         // Falls back to .env values if the DB is unavailable or unconfigured.

@@ -174,6 +174,30 @@ class SettingsController extends Controller
         return back()->with('success', 'Captcha settings saved.')->with('active_tab', 'captcha');
     }
 
+    /** SMS provider configuration (Termii). */
+    public function updateSms(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'sms_provider' => ['required', 'in:none,termii'],
+            'termii_sender_id' => ['nullable', 'string', 'max:11', 'regex:/^[A-Za-z0-9_\\- ]+$/'],
+            'termii_api_key' => ['nullable', 'string', 'max:200'],
+        ]);
+
+        $provider = $request->input('sms_provider', 'none');
+        Setting::set('sms_provider', $provider, 'sms');
+
+        if ($request->filled('termii_sender_id')) {
+            Setting::set('termii_sender_id', $request->input('termii_sender_id'), 'sms');
+        }
+        if ($request->filled('termii_api_key')) {
+            Setting::setEncrypted('termii_api_key', $request->input('termii_api_key'), 'sms');
+        }
+
+        AuditLog::record('settings_updated', "SMS settings updated. Provider: {$provider}");
+
+        return back()->with('success', 'SMS settings saved.')->with('active_tab', 'sms');
+    }
+
     // Legacy aliases kept for existing routes
     public function update(Request $request): RedirectResponse
     {

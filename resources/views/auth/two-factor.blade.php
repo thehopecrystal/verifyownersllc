@@ -11,18 +11,18 @@
         </svg>
         <div>
             <p class="text-blue-900 dark:text-blue-300 text-sm font-medium">Authentication required</p>
-            <p class="text-blue-700 dark:text-blue-400 text-xs mt-0.5">Open your authenticator app (Google Authenticator, Authy, etc.) and enter the 6-digit code shown.</p>
+            <p class="text-blue-700 dark:text-blue-400 text-xs mt-0.5">Enter the 6-digit code from your authenticator app — or one of your recovery codes (format: XXXXX-XXXXX).</p>
         </div>
     </div>
 
     <form method="POST" action="{{ route('two-factor.verify') }}" class="space-y-5" id="two-factor-form">
         @csrf
         <div>
-            <label class="form-label">Authentication Code</label>
+            <label class="form-label">Authentication or Recovery Code</label>
             <div class="code-input">
-                <input type="text" name="code" required autofocus maxlength="6" inputmode="numeric" autocomplete="one-time-code"
-                       class="w-12 h-12 text-center text-2xl font-bold border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition bg-white"
-                       placeholder="000000" id="code-input" oninput="handleCodeInput(this)">
+                <input type="text" name="code" required autofocus maxlength="11" autocomplete="one-time-code"
+                       class="w-full h-12 text-center text-xl font-bold tracking-widest border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition bg-white"
+                       placeholder="000000 or XXXXX-XXXXX" id="code-input" oninput="handleCodeInput(this)">
             </div>
             @error('code')
             <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
@@ -44,7 +44,8 @@
             <div class="relative flex justify-center text-xs text-gray-400 bg-white/80 dark:bg-slate-800/80 px-3">Having trouble?</div>
         </div>
         <p class="text-center text-xs text-gray-500 mt-4">
-            If you've lost access to your authenticator app, please
+            Lost your authenticator app? Use one of the recovery codes you saved when enabling 2FA.
+            Each code works once — no recovery codes left?
             <a href="{{ route('contact') }}" class="text-blue-600 hover:underline">contact support</a>.
         </p>
     </div>
@@ -52,9 +53,10 @@
 
 @push('scripts')
 <script>
-// Auto-submit when 6 digits are entered
+// Auto-submit only when a complete 6-digit TOTP code is entered
+// (recovery codes are 11 characters and should be submitted manually)
 function handleCodeInput(input) {
-    if (input.value.length === 6) {
+    if (input.value.length === 6 && /^\d{6}$/.test(input.value)) {
         document.getElementById('two-factor-form').submit();
     }
 }
