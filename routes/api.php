@@ -97,11 +97,12 @@ Route::prefix('v1')->group(function () {
         Route::middleware(['verified', 'kyc', 'throttle:60,1'])->group(function () {
             // Assets — list & registration
             Route::get('/assets', [AssetController::class, 'index'])->name('api.v1.assets.index');
+            Route::get('/assets/{asset}', [AssetController::class, 'show'])->name('api.v1.assets.show');
             Route::post('/assets/land', [AssetController::class, 'storeLand'])->name('api.v1.assets.store.land');
             Route::post('/assets/vehicle', [AssetController::class, 'storeVehicle'])->name('api.v1.assets.store.vehicle');
             Route::post('/assets/electronics', [AssetController::class, 'storeElectronics'])->name('api.v1.assets.store.electronics');
             Route::post('/assets/{asset}/submit-verification', [AssetController::class, 'submitForVerification'])->name('api.v1.assets.submit');
-            Route::post('/assets/{asset}/report-stolen', [AssetController::class, 'reportStolen'])->middleware('throttle:3,60')->name('api.v1.assets.report-stolen');
+            Route::post('/assets/{asset}/report-stolen', [AssetController::class, 'reportStolen'])->middleware('throttle:report-stolen')->name('api.v1.assets.report-stolen');
             Route::post('/assets/{asset}/mark-found', [AssetController::class, 'markFound'])->name('api.v1.assets.mark-found');
 
             // Document upload (requires KYC)
@@ -126,7 +127,7 @@ Route::prefix('v1')->group(function () {
             Route::delete('/documents/{document}', [DocumentController::class, 'destroy'])->name('api.v1.documents.destroy');
 
             // Certificates
-            Route::get('/certificates/search', [CertificateController::class, 'search'])->middleware('throttle:30,1')->name('api.v1.certificates.search');
+            Route::get('/certificates/search', [CertificateController::class, 'search'])->middleware('throttle:certificate-search')->name('api.v1.certificates.search');
             Route::get('/certificates/my-access', [CertificateController::class, 'myAccess'])->name('api.v1.certificates.my-access');
             Route::get('/certificates/{certificate}', [CertificateController::class, 'show'])->name('api.v1.certificates.show');
             Route::post('/certificates/{certificate}/access/purchase', [CertificateController::class, 'purchase'])->name('api.v1.certificates.access.purchase');
@@ -145,7 +146,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/escrow/{transfer}', [EscrowController::class, 'show'])->name('api.v1.escrow.show');
             Route::post('/escrow/{transfer}/fund', [EscrowController::class, 'fund'])->name('api.v1.escrow.fund');
             Route::post('/escrow/{transfer}/release', [EscrowController::class, 'release'])->name('api.v1.escrow.release');
-            Route::post('/escrow/{transfer}/dispute', [EscrowController::class, 'dispute'])->middleware('throttle:3,60')->name('api.v1.escrow.dispute');
+            Route::post('/escrow/{transfer}/dispute', [EscrowController::class, 'dispute'])->middleware('throttle:escrow-dispute')->name('api.v1.escrow.dispute');
 
             // Agent portal
             Route::get('/agent', [AgentController::class, 'dashboard'])->name('api.v1.agent.dashboard');

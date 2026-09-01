@@ -24,20 +24,26 @@ class AssetController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
+        $validated = $request->validate([
+            'status' => ['nullable', 'in:draft,pending,in_review,approved,rejected'],
+            'type' => ['nullable', 'in:land,building,vehicle,electronics,commercial_equipment,agricultural,corporate'],
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
+        ]);
+
         $user = $request->user();
         $query = Asset::where('user_id', $user->id)
             ->with(['vehicle', 'electronics', 'landProperty', 'building', 'certificate']);
 
         // Optional filters
-        if ($request->filled('status')) {
-            $query->where('status', $request->status);
+        if (isset($validated['status'])) {
+            $query->where('status', $validated['status']);
         }
 
-        if ($request->filled('type')) {
-            $query->where('asset_type', $request->type);
+        if (isset($validated['type'])) {
+            $query->where('asset_type', $validated['type']);
         }
 
-        $assets = $query->latest()->paginate(15);
+        $assets = $query->latest()->paginate(min((int) ($validated['per_page'] ?? 15), 100));
 
         return response()->json([
             'data' => $assets->map(fn ($asset) => $this->formatAsset($asset)),
@@ -174,10 +180,10 @@ class AssetController extends Controller
      */
     private function requireKyc(Request $request): ?JsonResponse
     {
-        if (!$request->user()->isKycVerified()) {
+        if (! $request->user()->isKycVerified()) {
             return response()->json([
                 'message' => 'KYC verification required. Please upload and get your identity documents approved before registering assets.',
-                'code'    => 'kyc_required',
+                'code' => 'kyc_required',
             ], 403);
         }
 
@@ -194,41 +200,41 @@ class AssetController extends Controller
         }
 
         $validated = $request->validate([
-            'title'              => ['required', 'string', 'max:255'],
-            'description'        => ['nullable', 'string'],
-            'state'              => ['required', 'string'],
-            'lga'                => ['nullable', 'string'],
-            'location_address'   => ['required', 'string'],
-            'estimated_value'    => ['nullable', 'numeric', 'min:0'],
-            'plot_number'        => ['nullable', 'string'],
+            'title' => ['required', 'string', 'max:255'],
+            'description' => ['nullable', 'string'],
+            'state' => ['required', 'string'],
+            'lga' => ['nullable', 'string'],
+            'location_address' => ['required', 'string'],
+            'estimated_value' => ['nullable', 'numeric', 'min:0'],
+            'plot_number' => ['nullable', 'string'],
             'survey_plan_number' => ['nullable', 'string'],
-            'size_sqm'           => ['nullable', 'numeric', 'min:0'],
-            'land_use_type'      => ['required', 'in:residential,commercial,agricultural,industrial,mixed,other'],
-            'title_type'         => ['nullable', 'in:c_of_o,deed_of_assignment,gazette,governors_consent,customary,leasehold,other'],
-            'title_reference'    => ['nullable', 'string', 'max:100'],
+            'size_sqm' => ['nullable', 'numeric', 'min:0'],
+            'land_use_type' => ['required', 'in:residential,commercial,agricultural,industrial,mixed,other'],
+            'title_type' => ['nullable', 'in:c_of_o,deed_of_assignment,gazette,governors_consent,customary,leasehold,other'],
+            'title_reference' => ['nullable', 'string', 'max:100'],
         ]);
 
         $asset = Asset::create([
-            'user_id'          => $request->user()->id,
-            'asset_number'     => Asset::generateAssetNumber('land'),
-            'asset_type'       => 'land',
-            'title'            => $validated['title'],
-            'description'      => $validated['description'] ?? null,
-            'state'            => $validated['state'],
-            'lga'              => $validated['lga'] ?? null,
+            'user_id' => $request->user()->id,
+            'asset_number' => Asset::generateAssetNumber('land'),
+            'asset_type' => 'land',
+            'title' => $validated['title'],
+            'description' => $validated['description'] ?? null,
+            'state' => $validated['state'],
+            'lga' => $validated['lga'] ?? null,
             'location_address' => $validated['location_address'],
-            'estimated_value'  => $validated['estimated_value'] ?? null,
-            'status'           => 'draft',
+            'estimated_value' => $validated['estimated_value'] ?? null,
+            'status' => 'draft',
         ]);
 
         LandProperty::create([
-            'asset_id'           => $asset->id,
-            'plot_number'        => $validated['plot_number'] ?? null,
+            'asset_id' => $asset->id,
+            'plot_number' => $validated['plot_number'] ?? null,
             'survey_plan_number' => $validated['survey_plan_number'] ?? null,
-            'size_sqm'           => $validated['size_sqm'] ?? null,
-            'land_use_type'      => $validated['land_use_type'],
-            'title_type'         => $validated['title_type'] ?? null,
-            'title_reference'    => $validated['title_reference'] ?? null,
+            'size_sqm' => $validated['size_sqm'] ?? null,
+            'land_use_type' => $validated['land_use_type'],
+            'title_type' => $validated['title_type'] ?? null,
+            'title_reference' => $validated['title_reference'] ?? null,
         ]);
 
         $this->recordInitialOwnership($asset);
@@ -237,7 +243,7 @@ class AssetController extends Controller
 
         return response()->json([
             'message' => 'Land property registered successfully.',
-            'data'    => $this->formatAsset($asset->fresh(['landProperty']), detailed: true),
+            'data' => $this->formatAsset($asset->fresh(['landProperty']), detailed: true),
         ], 201);
     }
 
@@ -251,41 +257,41 @@ class AssetController extends Controller
         }
 
         $validated = $request->validate([
-            'title'         => ['required', 'string', 'max:255'],
-            'make'          => ['required', 'string'],
-            'model'         => ['required', 'string'],
-            'year'          => ['required', 'integer', 'min:1900', 'max:' . (date('Y') + 1)],
-            'color'         => ['required', 'string'],
-            'plate_number'  => ['nullable', 'string', 'unique:vehicles,plate_number'],
+            'title' => ['required', 'string', 'max:255'],
+            'make' => ['required', 'string'],
+            'model' => ['required', 'string'],
+            'year' => ['required', 'integer', 'min:1900', 'max:'.(date('Y') + 1)],
+            'color' => ['required', 'string'],
+            'plate_number' => ['nullable', 'string', 'unique:vehicles,plate_number'],
             'engine_number' => ['nullable', 'string'],
-            'vin_number'    => ['nullable', 'string'],
-            'vehicle_type'  => ['required', 'string'],
-            'fuel_type'     => ['nullable', 'string'],
-            'state'         => ['required', 'string'],
-            'description'   => ['nullable', 'string'],
+            'vin_number' => ['nullable', 'string'],
+            'vehicle_type' => ['required', 'string', 'in:car,truck,motorcycle,bus,van,boat,aircraft,other'],
+            'fuel_type' => ['nullable', 'string'],
+            'state' => ['required', 'string'],
+            'description' => ['nullable', 'string'],
         ]);
 
         $asset = Asset::create([
-            'user_id'      => $request->user()->id,
+            'user_id' => $request->user()->id,
             'asset_number' => Asset::generateAssetNumber('vehicle'),
-            'asset_type'   => 'vehicle',
-            'title'        => $validated['title'] ?: "{$validated['year']} {$validated['make']} {$validated['model']}",
-            'description'  => $validated['description'] ?? null,
-            'state'        => $validated['state'],
-            'status'       => 'draft',
+            'asset_type' => 'vehicle',
+            'title' => $validated['title'] ?: "{$validated['year']} {$validated['make']} {$validated['model']}",
+            'description' => $validated['description'] ?? null,
+            'state' => $validated['state'],
+            'status' => 'draft',
         ]);
 
         Vehicle::create([
-            'asset_id'      => $asset->id,
-            'make'          => $validated['make'],
-            'model'         => $validated['model'],
-            'year'          => $validated['year'],
-            'color'         => $validated['color'],
-            'plate_number'  => $validated['plate_number'] ?? null,
+            'asset_id' => $asset->id,
+            'make' => $validated['make'],
+            'model' => $validated['model'],
+            'year' => $validated['year'],
+            'color' => $validated['color'],
+            'plate_number' => $validated['plate_number'] ?? null,
             'engine_number' => $validated['engine_number'] ?? null,
-            'vin_number'    => $validated['vin_number'] ?? null,
-            'vehicle_type'  => $validated['vehicle_type'],
-            'fuel_type'     => $validated['fuel_type'] ?? null,
+            'vin_number' => $validated['vin_number'] ?? null,
+            'vehicle_type' => $validated['vehicle_type'],
+            'fuel_type' => $validated['fuel_type'] ?? null,
         ]);
 
         $this->recordInitialOwnership($asset);
@@ -294,7 +300,7 @@ class AssetController extends Controller
 
         return response()->json([
             'message' => 'Vehicle registered successfully.',
-            'data'    => $this->formatAsset($asset->fresh(['vehicle']), detailed: true),
+            'data' => $this->formatAsset($asset->fresh(['vehicle']), detailed: true),
         ], 201);
     }
 
@@ -308,41 +314,41 @@ class AssetController extends Controller
         }
 
         $validated = $request->validate([
-            'title'            => ['required', 'string', 'max:255'],
-            'device_type'      => ['required', 'string'],
-            'brand'            => ['required', 'string'],
-            'model'            => ['required', 'string'],
-            'serial_number'    => ['nullable', 'string'],
-            'imei'             => ['nullable', 'string'],
-            'color'            => ['nullable', 'string', 'max:50'],
+            'title' => ['required', 'string', 'max:255'],
+            'device_type' => ['required', 'string', 'in:smartphone,laptop,tablet,desktop,tv,camera,generator,appliance,other'],
+            'brand' => ['required', 'string'],
+            'model' => ['required', 'string'],
+            'serial_number' => ['nullable', 'string'],
+            'imei' => ['nullable', 'string'],
+            'color' => ['nullable', 'string', 'max:50'],
             'storage_capacity' => ['nullable', 'string', 'max:50'],
-            'purchase_date'    => ['nullable', 'date'],
-            'warranty_expiry'  => ['nullable', 'date'],
-            'purchase_price'   => ['nullable', 'numeric', 'min:0', 'max:99999999'],
-            'description'      => ['nullable', 'string'],
+            'purchase_date' => ['nullable', 'date'],
+            'warranty_expiry' => ['nullable', 'date'],
+            'purchase_price' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
+            'description' => ['nullable', 'string'],
         ]);
 
         $asset = Asset::create([
-            'user_id'      => $request->user()->id,
+            'user_id' => $request->user()->id,
             'asset_number' => Asset::generateAssetNumber('electronics'),
-            'asset_type'   => 'electronics',
-            'title'        => $validated['title'] ?: "{$validated['brand']} {$validated['model']}",
-            'description'  => $validated['description'] ?? null,
-            'status'       => 'draft',
+            'asset_type' => 'electronics',
+            'title' => $validated['title'] ?: "{$validated['brand']} {$validated['model']}",
+            'description' => $validated['description'] ?? null,
+            'status' => 'draft',
         ]);
 
         Electronics::create([
-            'asset_id'         => $asset->id,
-            'device_type'      => $validated['device_type'],
-            'brand'            => $validated['brand'],
-            'model'            => $validated['model'],
-            'serial_number'    => $validated['serial_number'] ?? null,
-            'imei'             => $validated['imei'] ?? null,
-            'color'            => $validated['color'] ?? null,
+            'asset_id' => $asset->id,
+            'device_type' => $validated['device_type'],
+            'brand' => $validated['brand'],
+            'model' => $validated['model'],
+            'serial_number' => $validated['serial_number'] ?? null,
+            'imei' => $validated['imei'] ?? null,
+            'color' => $validated['color'] ?? null,
             'storage_capacity' => $validated['storage_capacity'] ?? null,
-            'purchase_date'    => $validated['purchase_date'] ?? null,
-            'warranty_expiry'  => $validated['warranty_expiry'] ?? null,
-            'purchase_price'   => $validated['purchase_price'] ?? null,
+            'purchase_date' => $validated['purchase_date'] ?? null,
+            'warranty_expiry' => $validated['warranty_expiry'] ?? null,
+            'purchase_price' => $validated['purchase_price'] ?? null,
         ]);
 
         $this->recordInitialOwnership($asset);
@@ -351,7 +357,7 @@ class AssetController extends Controller
 
         return response()->json([
             'message' => 'Electronics registered successfully.',
-            'data'    => $this->formatAsset($asset->fresh(['electronics']), detailed: true),
+            'data' => $this->formatAsset($asset->fresh(['electronics']), detailed: true),
         ], 201);
     }
 
@@ -377,13 +383,13 @@ class AssetController extends Controller
         $asset->update(['status' => 'pending']);
 
         $verification = VerificationRequest::create([
-            'asset_id'      => $asset->id,
-            'requested_by'  => $request->user()->id,
-            'reference'     => 'VER-' . strtoupper(Str::random(8)),
-            'status'        => 'pending',
+            'asset_id' => $asset->id,
+            'requested_by' => $request->user()->id,
+            'reference' => 'VER-'.strtoupper(Str::random(8)),
+            'status' => 'pending',
             'current_stage' => 'document_submission',
-            'stage_order'   => 1,
-            'submitted_at'  => now(),
+            'stage_order' => 1,
+            'submitted_at' => now(),
         ]);
 
         AuditLog::record('verification_requested_api', "Verification submitted via API for asset: {$asset->asset_number}", $asset);
@@ -392,7 +398,7 @@ class AssetController extends Controller
             'message' => 'Asset submitted for verification.',
             'verification' => [
                 'reference' => $verification->reference,
-                'status'    => $verification->status,
+                'status' => $verification->status,
             ],
         ]);
     }
@@ -409,20 +415,20 @@ class AssetController extends Controller
         }
 
         $validated = $request->validate([
-            'description'          => ['required', 'string', 'min:20', 'max:1000'],
-            'date_stolen'          => ['required', 'date', 'before_or_equal:today'],
-            'last_seen_location'   => ['nullable', 'string', 'max:255'],
+            'description' => ['required', 'string', 'min:20', 'max:1000'],
+            'date_stolen' => ['required', 'date', 'before_or_equal:today'],
+            'last_seen_location' => ['nullable', 'string', 'max:255'],
             'police_report_number' => ['nullable', 'string', 'max:100'],
         ]);
 
         StolenReport::create([
-            'asset_id'             => $asset->id,
-            'reported_by'          => $request->user()->id,
-            'description'          => $validated['description'],
-            'date_stolen'          => $validated['date_stolen'],
-            'last_seen_location'   => $validated['last_seen_location'] ?? null,
+            'asset_id' => $asset->id,
+            'reported_by' => $request->user()->id,
+            'description' => $validated['description'],
+            'date_stolen' => $validated['date_stolen'],
+            'last_seen_location' => $validated['last_seen_location'] ?? null,
             'police_report_number' => $validated['police_report_number'] ?? null,
-            'status'               => 'active',
+            'status' => 'active',
         ]);
 
         if ($asset->vehicle) {
@@ -449,7 +455,7 @@ class AssetController extends Controller
 
         $report = $asset->stolenReports()->where('status', 'active')->first();
 
-        if (!$report) {
+        if (! $report) {
             return response()->json(['message' => 'No active stolen report found for this asset.'], 404);
         }
 
@@ -473,9 +479,9 @@ class AssetController extends Controller
     private function recordInitialOwnership(Asset $asset): void
     {
         OwnershipHistory::create([
-            'asset_id'      => $asset->id,
-            'from_user_id'  => null,
-            'to_user_id'    => $asset->user_id,
+            'asset_id' => $asset->id,
+            'from_user_id' => null,
+            'to_user_id' => $asset->user_id,
             'transfer_type' => 'initial',
             'transfer_date' => now()->toDateString(),
         ]);

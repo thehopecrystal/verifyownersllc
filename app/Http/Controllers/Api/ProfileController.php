@@ -19,12 +19,12 @@ class ProfileController extends Controller
         $user = $request->user();
 
         $validated = $request->validate([
-            'name'     => ['required', 'string', 'max:255'],
-            'username' => ['nullable', 'string', 'min:3', 'max:30', 'regex:/^[a-z0-9_]+$/', 'unique:users,username,' . $user->id],
-            'phone'    => ['nullable', 'string', 'max:20'],
-            'address'  => ['nullable', 'string', 'max:500'],
-            'state'    => ['nullable', 'string', 'max:100'],
-            'avatar'   => ['nullable', 'image', 'max:2048', 'mimes:jpg,jpeg,png,gif,webp'],
+            'name' => ['required', 'string', 'max:255'],
+            'username' => ['nullable', 'string', 'min:3', 'max:30', 'regex:/^[a-z0-9_]+$/', 'unique:users,username,'.$user->id],
+            'phone' => ['nullable', 'string', 'max:20', 'regex:/^[\+]?[\d\s\-\(\)]{7,20}$/'],
+            'address' => ['nullable', 'string', 'max:500'],
+            'state' => ['nullable', 'string', 'max:100'],
+            'avatar' => ['nullable', 'image', 'max:2048', 'mimes:jpg,jpeg,png,gif,webp'],
         ]);
 
         $data = $request->only(['name', 'username', 'phone', 'address', 'state']);
@@ -39,7 +39,7 @@ class ProfileController extends Controller
 
         return response()->json([
             'message' => 'Profile updated successfully.',
-            'user'    => $user->only(['id', 'name', 'username', 'email', 'phone', 'address', 'state', 'avatar_url']),
+            'user' => $user->only(['id', 'name', 'username', 'email', 'phone', 'address', 'state', 'avatar_url']),
         ]);
     }
 
@@ -52,7 +52,7 @@ class ProfileController extends Controller
 
         $request->validate([
             'current_password' => ['required', function ($attr, $val, $fail) use ($user) {
-                if (!Hash::check($val, $user->password)) {
+                if (! Hash::check($val, $user->password)) {
                     $fail('Current password is incorrect.');
                 }
             }],
@@ -75,12 +75,12 @@ class ProfileController extends Controller
             ->latest('last_seen_at')
             ->get()
             ->map(fn (LoginDevice $device) => [
-                'id'           => $device->id,
-                'device_name'  => $device->device_name,
-                'ip_address'   => $device->ip_address,
-                'country'      => $device->country,
-                'city'         => $device->city,
-                'is_trusted'   => (bool) $device->is_trusted,
+                'id' => $device->id,
+                'device_name' => $device->device_name,
+                'ip_address' => $device->ip_address,
+                'country' => $device->country,
+                'city' => $device->city,
+                'is_trusted' => (bool) $device->is_trusted,
                 'last_seen_at' => $device->last_seen_at?->toISOString(),
                 'first_seen_at' => $device->first_seen_at?->toISOString(),
             ]);
@@ -95,10 +95,10 @@ class ProfileController extends Controller
     {
         abort_unless($device->user_id === $request->user()->id, 403);
 
-        $device->update(['is_trusted' => !$device->is_trusted]);
+        $device->update(['is_trusted' => ! $device->is_trusted]);
 
         return response()->json([
-            'message'    => $device->is_trusted ? 'Device marked as trusted.' : 'Device trust removed.',
+            'message' => $device->is_trusted ? 'Device marked as trusted.' : 'Device trust removed.',
             'is_trusted' => (bool) $device->is_trusted,
         ]);
     }
