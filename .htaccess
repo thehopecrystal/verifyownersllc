@@ -37,7 +37,14 @@
     RewriteCond %{DOCUMENT_ROOT}/public%{REQUEST_URI} -f
     RewriteRule ^(.+)$ public/$1 [L,QSA]
 
-    # All other requests go through the Laravel front controller
+    # All other requests go through the Laravel front controller.
+    #
+    # The app is deployed in a subfolder (htdocs/verifyownersllc/) but its
+    # routes (including /api/*) are written as if it were the document root.
+    # public/index.php strips the subfolder prefix from REQUEST_URI before
+    # handing the request to Laravel (see the comment block at the top of
+    # that file), so the route layer sees e.g. /api/v1/plans instead of
+    # /verifyownersllc/api/v1/plans and matches the API routes correctly.
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteRule ^ public/index.php [L]
