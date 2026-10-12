@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\Asset;
 use App\Models\AuditLog;
-use App\Models\Building;
 use App\Models\Electronics;
 use App\Models\LandProperty;
 use App\Models\OwnershipHistory;
@@ -13,6 +12,7 @@ use App\Models\VerificationRequest;
 use App\Services\FraudDetectionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class AssetController extends Controller
@@ -31,7 +31,7 @@ class AssetController extends Controller
         if ($request->filled('search')) {
             $query->where(function ($q) use ($request) {
                 $q->where('title', 'like', "%{$request->search}%")
-                  ->orWhere('asset_number', 'like', "%{$request->search}%");
+                    ->orWhere('asset_number', 'like', "%{$request->search}%");
             });
         }
 
@@ -42,25 +42,29 @@ class AssetController extends Controller
 
     public function create(): View|RedirectResponse
     {
-        if (!auth()->user()->isKycVerified()) {
+        if (! auth()->user()->isKycVerified()) {
             return redirect()->route('kyc.index')
                 ->with('error', 'You must complete KYC verification before registering assets. Please upload your identity documents.');
         }
+
         return view('assets.create');
     }
 
     private function requireKyc(): ?RedirectResponse
     {
-        if (!auth()->user()->isKycVerified()) {
+        if (! auth()->user()->isKycVerified()) {
             return redirect()->route('kyc.index')
                 ->with('error', 'KYC verification required. Please upload and get your identity documents approved before registering assets.');
         }
+
         return null;
     }
 
     public function storeLand(Request $request): RedirectResponse
     {
-        if ($redirect = $this->requireKyc()) return $redirect;
+        if ($redirect = $this->requireKyc()) {
+            return $redirect;
+        }
         $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
@@ -72,7 +76,7 @@ class AssetController extends Controller
             'survey_plan_number' => ['nullable', 'string'],
             'size_sqm' => ['nullable', 'numeric', 'min:0'],
             'land_use_type' => ['required', 'in:residential,commercial,agricultural,industrial,mixed,other'],
-            'title_type'      => ['nullable', 'in:c_of_o,deed_of_assignment,gazette,governors_consent,customary,leasehold,other'],
+            'title_type' => ['nullable', 'in:c_of_o,deed_of_assignment,gazette,governors_consent,customary,leasehold,other'],
             'title_reference' => ['nullable', 'string', 'max:100'],
         ]);
 
@@ -108,12 +112,14 @@ class AssetController extends Controller
 
     public function storeVehicle(Request $request): RedirectResponse
     {
-        if ($redirect = $this->requireKyc()) return $redirect;
+        if ($redirect = $this->requireKyc()) {
+            return $redirect;
+        }
         $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'make' => ['required', 'string'],
             'model' => ['required', 'string'],
-            'year' => ['required', 'integer', 'min:1900', 'max:' . (date('Y') + 1)],
+            'year' => ['required', 'integer', 'min:1900', 'max:'.(date('Y') + 1)],
             'color' => ['required', 'string'],
             'plate_number' => ['nullable', 'string', 'unique:vehicles,plate_number'],
             'engine_number' => ['nullable', 'string'],
@@ -154,7 +160,9 @@ class AssetController extends Controller
 
     public function storeElectronics(Request $request): RedirectResponse
     {
-        if ($redirect = $this->requireKyc()) return $redirect;
+        if ($redirect = $this->requireKyc()) {
+            return $redirect;
+        }
         $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'device_type' => ['required', 'string'],
@@ -210,10 +218,10 @@ class AssetController extends Controller
         $asset->load([
             'vehicle', 'electronics', 'landProperty', 'building',
             'documents', 'certificates',
-            'verificationRequests' => fn($q) => $q->latest(),
-            'transferRequests'     => fn($q) => $q->latest(),
+            'verificationRequests' => fn ($q) => $q->latest(),
+            'transferRequests' => fn ($q) => $q->latest(),
             'ownershipHistory.fromUser', 'ownershipHistory.toUser',
-            'stolenReports'        => fn($q) => $q->latest(),
+            'stolenReports' => fn ($q) => $q->latest(),
         ]);
 
         return view('assets.show', compact('asset'));
@@ -239,13 +247,13 @@ class AssetController extends Controller
         $asset->update(['status' => 'pending']);
 
         VerificationRequest::create([
-            'asset_id'      => $asset->id,
-            'requested_by'  => auth()->id(),
-            'reference'     => 'VER-' . strtoupper(\Illuminate\Support\Str::random(8)),
-            'status'        => 'pending',
+            'asset_id' => $asset->id,
+            'requested_by' => auth()->id(),
+            'reference' => 'VER-'.strtoupper(Str::random(8)),
+            'status' => 'pending',
             'current_stage' => 'document_submission',
-            'stage_order'   => 1,
-            'submitted_at'  => now(),
+            'stage_order' => 1,
+            'submitted_at' => now(),
         ]);
 
         AuditLog::record('verification_requested', "Verification submitted for asset: {$asset->asset_number}", $asset);
@@ -257,11 +265,11 @@ class AssetController extends Controller
     private function recordInitialOwnership(Asset $asset): void
     {
         OwnershipHistory::create([
-            'asset_id'     => $asset->id,
+            'asset_id' => $asset->id,
             'from_user_id' => null,
-            'to_user_id'   => $asset->user_id,
-            'transfer_type'=> 'initial',
-            'transfer_date'=> now()->toDateString(),
+            'to_user_id' => $asset->user_id,
+            'transfer_type' => 'initial',
+            'transfer_date' => now()->toDateString(),
         ]);
     }
 }

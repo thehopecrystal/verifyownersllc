@@ -14,8 +14,8 @@ class NotificationPreference extends Model
     protected function casts(): array
     {
         return [
-            'email_enabled'  => 'boolean',
-            'sms_enabled'    => 'boolean',
+            'email_enabled' => 'boolean',
+            'sms_enabled' => 'boolean',
             'in_app_enabled' => 'boolean',
         ];
     }

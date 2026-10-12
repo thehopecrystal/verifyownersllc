@@ -21,7 +21,7 @@ class SensitiveOpController extends Controller
 
         $user = auth()->user();
 
-        if (!Hash::check($request->password, $user->password)) {
+        if (! Hash::check($request->password, $user->password)) {
             return back()->withErrors(['password' => 'The password you entered is incorrect.']);
         }
 

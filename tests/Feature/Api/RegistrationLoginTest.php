@@ -2,12 +2,18 @@
 
 namespace Tests\Feature\Api;
 
+use App\Models\Referral;
+use App\Models\SubscriptionPlan;
+use App\Models\User;
+use App\Notifications\WelcomeNotification;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Tests\Concerns\InteractsWithApi;
 use Tests\TestCase;
+use Tymon\JWTAuth\Facades\JWTAuth;
 
 class RegistrationLoginTest extends TestCase
 {
@@ -57,6 +63,83 @@ class RegistrationLoginTest extends TestCase
         $this->postJson('/api/v1/auth/register', $this->validPayload([
             'password' => 'short', 'password_confirmation' => 'short',
         ]))->assertStatus(422)->assertJsonValidationErrors(['password']);
+    }
+
+    public function test_register_creates_account_and_returns_usable_token(): void
+    {
+        Notification::fake();
+
+        $referrer = $this->newUser(['username' => 'referreruser']);
+
+        $payload = $this->validPayload([
+            'referral_code' => $referrer->referral_code,
+        ]);
+
+        $response = $this->postJson('/api/v1/auth/register', $payload)
+            ->assertStatus(201)
+            ->assertJsonStructure(['message', 'token', 'token_type', 'user'])
+            ->assertJsonPath('token_type', 'Bearer')
+            ->assertJsonPath('email_verification_required', true)
+            ->assertJsonPath('user.email', $payload['email']);
+
+        // Account persisted — unverified until the emailed link is clicked
+        $user = User::where('email', $payload['email'])->firstOrFail();
+        $this->assertNull($user->email_verified_at);
+        $this->assertSame($payload['username'], $user->username);
+
+        // Referral captured and the referrer credited
+        $this->assertSame($referrer->id, $user->referred_by);
+        $this->assertSame(1, $referrer->fresh()->referral_count);
+        $this->assertDatabaseHas('referrals', [
+            'referrer_id' => $referrer->id,
+            'referred_id' => $user->id,
+            'status' => 'pending',
+        ]);
+
+        // The free plan is assigned automatically so the account is usable
+        $freePlan = SubscriptionPlan::where('slug', 'free')->firstOrFail();
+        $this->assertDatabaseHas('user_subscriptions', [
+            'user_id' => $user->id,
+            'plan_id' => $freePlan->id,
+            'status' => 'active',
+        ]);
+
+        // Verification email + welcome email dispatched
+        Notification::assertSentTo($user, VerifyEmail::class);
+        Notification::assertSentTo($user, WelcomeNotification::class);
+
+        // The returned token authenticates the new user immediately
+        $this->resetAuth();
+        $this->flushHeaders();
+
+        $this->withHeaders(['Authorization' => 'Bearer '.$response->json('token')])
+            ->getJson('/api/v1/auth/me')
+            ->assertOk()
+            ->assertJsonPath('email', $payload['email']);
+    }
+
+    public function test_register_without_referral_code_skips_referral_flow(): void
+    {
+        $this->postJson('/api/v1/auth/register', $this->validPayload())
+            ->assertStatus(201)
+            ->assertJsonPath('email_verification_required', true);
+
+        $this->assertDatabaseCount('referrals', 0);
+    }
+
+    public function test_tokens_expire_after_24_hours(): void
+    {
+        $user = $this->newUser();
+
+        $token = $this->postJson('/api/v1/auth/login', [
+            'email' => $user->email,
+            'password' => self::API_PASSWORD,
+        ])->json('token');
+
+        $payload = JWTAuth::setToken($token)->getPayload();
+
+        // JWT_TTL=1440 (24 hours) — exp must sit exactly one day after iat
+        $this->assertSame(86400, (int) $payload['exp'] - (int) $payload['iat']);
     }
 
     public function test_forgot_password_response_does_not_reveal_accounts(): void

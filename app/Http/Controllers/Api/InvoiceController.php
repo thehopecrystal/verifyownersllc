@@ -25,9 +25,9 @@ class InvoiceController extends Controller
             'data' => collect($invoices->items())->map(fn (Invoice $invoice) => $this->format($invoice)),
             'pagination' => [
                 'current_page' => $invoices->currentPage(),
-                'last_page'    => $invoices->lastPage(),
-                'per_page'     => $invoices->perPage(),
-                'total'        => $invoices->total(),
+                'last_page' => $invoices->lastPage(),
+                'per_page' => $invoices->perPage(),
+                'total' => $invoices->total(),
             ],
         ]);
     }
@@ -50,24 +50,24 @@ class InvoiceController extends Controller
     private function format(Invoice $invoice, bool $detailed = false): array
     {
         $data = [
-            'id'             => $invoice->id,
+            'id' => $invoice->id,
             'invoice_number' => $invoice->invoice_number,
-            'reference'      => $invoice->reference,
-            'total'          => (float) $invoice->total,
-            'currency'       => $invoice->currency,
-            'status'         => $invoice->status,
-            'due_at'         => $invoice->due_at?->toISOString(),
-            'created_at'     => $invoice->created_at->toISOString(),
+            'reference' => $invoice->reference,
+            'total' => (float) $invoice->total,
+            'currency' => $invoice->currency,
+            'status' => $invoice->status,
+            'due_at' => $invoice->due_at?->toISOString(),
+            'created_at' => $invoice->created_at->toISOString(),
         ];
 
         if ($detailed) {
-            $data['items']    = $invoice->items;
+            $data['items'] = $invoice->items;
             $data['subtotal'] = (float) $invoice->subtotal;
-            $data['tax']      = (float) $invoice->tax;
-            $data['notes']    = $invoice->notes;
-            $data['user']     = $invoice->user ? [
-                'id'    => $invoice->user->id,
-                'name'  => $invoice->user->name,
+            $data['tax'] = (float) $invoice->tax;
+            $data['notes'] = $invoice->notes;
+            $data['user'] = $invoice->user ? [
+                'id' => $invoice->user->id,
+                'name' => $invoice->user->name,
                 'email' => $invoice->user->email,
             ] : null;
         }

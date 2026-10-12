@@ -47,17 +47,17 @@ class FraudDetectionService
 
             if ($duplicate) {
                 FraudAlert::create([
-                    'user_id'     => $asset->user_id,
-                    'asset_id'    => $asset->id,
-                    'alert_type'  => 'duplicate_document',
-                    'severity'    => 'high',
+                    'user_id' => $asset->user_id,
+                    'asset_id' => $asset->id,
+                    'alert_type' => 'duplicate_document',
+                    'severity' => 'high',
                     'description' => "Document \"{$document->name}\" has an identical file hash to a document on asset #{$duplicate->documentable_id}.",
-                    'evidence'    => [
-                        'document_id'           => $document->id,
-                        'document_name'         => $document->name,
-                        'hash'                  => $document->hash,
+                    'evidence' => [
+                        'document_id' => $document->id,
+                        'document_name' => $document->name,
+                        'hash' => $document->hash,
                         'duplicate_document_id' => $duplicate->id,
-                        'duplicate_asset_id'    => $duplicate->documentable_id,
+                        'duplicate_asset_id' => $duplicate->documentable_id,
                     ],
                 ]);
             }
@@ -80,16 +80,16 @@ class FraudDetectionService
                 ->where('created_at', '>=', now()->subHours(24))
                 ->exists();
 
-            if (!$alreadyFlagged) {
+            if (! $alreadyFlagged) {
                 FraudAlert::create([
-                    'user_id'     => $asset->user_id,
-                    'asset_id'    => $asset->id,
-                    'alert_type'  => 'suspicious_activity',
-                    'severity'    => 'medium',
+                    'user_id' => $asset->user_id,
+                    'asset_id' => $asset->id,
+                    'alert_type' => 'suspicious_activity',
+                    'severity' => 'medium',
                     'description' => "User has registered {$recentCount} assets in the last 24 hours, exceeding the threshold of 5.",
-                    'evidence'    => [
+                    'evidence' => [
                         'asset_count_24h' => $recentCount,
-                        'threshold'       => 5,
+                        'threshold' => 5,
                         'latest_asset_id' => $asset->id,
                     ],
                 ]);
@@ -110,16 +110,16 @@ class FraudDetectionService
             $asset = $transfer->asset;
 
             FraudAlert::create([
-                'user_id'     => $transfer->current_owner_id,
-                'asset_id'    => $transfer->asset_id,
-                'alert_type'  => 'rapid_transfers',
-                'severity'    => 'high',
+                'user_id' => $transfer->current_owner_id,
+                'asset_id' => $transfer->asset_id,
+                'alert_type' => 'rapid_transfers',
+                'severity' => 'high',
                 'description' => "Asset #{$transfer->asset_id} has had {$recentTransfers} transfer requests in the last 30 days, exceeding the threshold of 3.",
-                'evidence'    => [
-                    'transfer_count_30d'  => $recentTransfers,
-                    'threshold'           => 3,
-                    'latest_transfer_id'  => $transfer->id,
-                    'asset_number'        => $asset?->asset_number,
+                'evidence' => [
+                    'transfer_count_30d' => $recentTransfers,
+                    'threshold' => 3,
+                    'latest_transfer_id' => $transfer->id,
+                    'asset_number' => $asset?->asset_number,
                 ],
             ]);
         }

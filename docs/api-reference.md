@@ -79,6 +79,67 @@ Authenticate a user and receive a JWT Bearer token.
 
 ---
 
+### POST /auth/register
+Create a new account and receive a JWT Bearer token. Mirrors the web
+registration flow: referral handling, welcome + verification emails, audit
+logging and automatic assignment of the free plan.
+
+**Rate Limit:** 5 requests/minute  
+**Auth:** None
+
+**Request Body:**
+```json
+{
+    "name": "John Doe",
+    "username": "johndoe",
+    "email": "user@verifyowners.com",
+    "phone": "08012345678",
+    "password": "secure_password",
+    "password_confirmation": "secure_password",
+    "terms": "1",
+    "referral_code": "VOABC123DEF456"
+}
+```
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `name` | string | Yes | Full name (max 255) |
+| `username` | string | Yes | Unique, 3-30 chars, lowercase letters/digits/underscores |
+| `email` | string | Yes | Unique email address |
+| `phone` | string | Yes | Phone number (7-20 digits, may start with +) |
+| `password` | string | Yes | Minimum 8 characters |
+| `password_confirmation` | string | Yes | Must match `password` |
+| `terms` | any | Yes | Must be truthy (terms acceptance) |
+| `referral_code` | string | No | Referral code of the referring user |
+
+**Success Response (201):**
+```json
+{
+    "message": "Registration successful. A verification link has been sent to your email address.",
+    "token": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9...",
+    "token_type": "Bearer",
+    "email_verification_required": true,
+    "user": {
+        "id": 12,
+        "name": "John Doe",
+        "email": "user@verifyowners.com",
+        "role": "user",
+        "kyc_status": null,
+        "avatar_url": "https://ui-avatars.com/api/?name=John+Doe&...",
+        "email_verified": false,
+        "two_factor_enabled": false
+    }
+}
+```
+
+**Notes:**
+- The token is immediately usable, but assets and gated endpoints require a
+  verified email (and an active subscription).
+- The free plan is assigned automatically on registration.
+- See [Appendix: Token Lifetime](#appendix-authentication-flow) for token expiry.
+
+---
+
 ### POST /auth/logout
 Revoke the current API token.
 
@@ -122,6 +183,46 @@ Get the authenticated user's profile.
     "created_at": "2026-01-15T10:30:00.000000Z"
 }
 ```
+
+---
+
+### DELETE /account
+Delete the authenticated account. Destructive — the current password must be
+supplied. Admin accounts cannot be deleted via the API.
+
+**Rate Limit:** 3 requests/minute  
+**Auth:** Bearer Token
+
+**Request Body:**
+```json
+{
+    "password": "secure_password"
+}
+```
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `password` | string | Yes | Current account password |
+
+**Success Response (200):**
+```json
+{
+    "message": "Your account has been deleted. You will no longer be able to sign in."
+}
+```
+
+**Error Responses:**
+
+| Status | Condition |
+|--------|-----------|
+| 403 | Admin accounts cannot be deleted from the API |
+| 409 | An ownership transfer or escrow payment is still open — cancel or resolve it first |
+| 422 | Password missing or incorrect |
+
+**Notes:**
+- Deletion is a soft delete — admins can restore the account from the admin panel.
+- The token used for the deletion is blacklisted immediately, and the deleted
+  account can no longer authenticate with any token.
 
 ---
 
@@ -660,7 +761,9 @@ Initialize a subscription purchase.
 | Route Group | Limit | Window |
 |------------|-------|--------|
 | Public endpoints | 30 requests | 1 minute |
-| Authentication | 10 requests | 1 minute |
+| Authentication (login, refresh) | 10 requests | 1 minute |
+| Registration & password reset | 5 requests | 1 minute |
+| Account deletion | 3 requests | 1 minute |
 | Authenticated (all others) | 60 requests | 1 minute |
 
 Rate limit headers are included in all responses:
@@ -737,6 +840,16 @@ This endpoint is public (no CSRF token required). Paystack events handled:
 
 ## Appendix: Authentication Flow
 
+### Token Lifetime
+
+JWT access tokens are valid for **24 hours** (1440 minutes, configured via
+`JWT_TTL` in the application's `.env` file; the packaged default is 60
+minutes). Expired tokens return `401 Unauthorized` and must be replaced by
+calling `POST /auth/refresh` with a still-valid token, or re-authenticating
+via `POST /auth/login`.
+
+### Flow Diagram
+
 ```
 ┌─────────┐          ┌──────────────┐          ┌──────────┐
 │  Client │          │  API Server  │          │ Paystack │
@@ -780,6 +893,7 @@ This endpoint is public (no CSRF token required). Paystack events handled:
 | Date | Version | Changes |
 |------|---------|---------|
 | 2026-07-25 | v1.0 | Initial API release |
+| 2026-10-12 | v1.1 | Added `POST /auth/register` and `DELETE /account`; JWT token lifetime increased to 24 hours (`JWT_TTL=1440`) |
 
 ---
 

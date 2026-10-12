@@ -7,11 +7,13 @@ use App\Models\Certificate;
 use App\Models\CertificateAccess;
 use App\Models\Payment;
 use App\Models\Setting;
+use App\Models\User;
 use App\Models\WalletTransaction;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class CertificateAccessController extends Controller
@@ -48,8 +50,8 @@ class CertificateAccessController extends Controller
 
     public function search(Request $request): View
     {
-        $query   = trim($request->input('q', ''));
-        $fee     = $this->searchFee();
+        $query = trim($request->input('q', ''));
+        $fee = $this->searchFee();
         $results = collect();
 
         if (strlen($query) >= 3) {
@@ -57,10 +59,9 @@ class CertificateAccessController extends Controller
                 ->where('is_revoked', false)
                 ->where(function ($q) use ($query) {
                     $q->where('certificate_number', 'like', "%{$query}%")
-                      ->orWhereHas('asset', fn($aq) =>
-                            $aq->where('asset_number', 'like', "%{$query}%")
-                               ->orWhere('title', 'like', "%{$query}%")
-                      );
+                        ->orWhereHas('asset', fn ($aq) => $aq->where('asset_number', 'like', "%{$query}%")
+                            ->orWhere('title', 'like', "%{$query}%")
+                        );
                 })
                 ->get()
                 ->map(function (Certificate $cert) use ($fee) {
@@ -71,6 +72,7 @@ class CertificateAccessController extends Controller
                         ? $this->getAccess(auth()->id(), $cert->id)
                         : null;
                     $cert->search_fee = $fee;
+
                     return $cert;
                 });
         }
@@ -80,10 +82,10 @@ class CertificateAccessController extends Controller
 
     public function requestAccess(Certificate $certificate): View
     {
-        $fee        = $this->searchFee();
-        $hasAccess  = auth()->check() && ($certificate->user_id === auth()->id() || $this->hasAccess(auth()->id(), $certificate->id));
-        $isOwner    = auth()->check() && $certificate->user_id === auth()->id();
-        $access     = (!$isOwner && $hasAccess) ? $this->getAccess(auth()->id(), $certificate->id) : null;
+        $fee = $this->searchFee();
+        $hasAccess = auth()->check() && ($certificate->user_id === auth()->id() || $this->hasAccess(auth()->id(), $certificate->id));
+        $isOwner = auth()->check() && $certificate->user_id === auth()->id();
+        $access = (! $isOwner && $hasAccess) ? $this->getAccess(auth()->id(), $certificate->id) : null;
 
         $certificate->load(['asset']);
 
@@ -93,7 +95,7 @@ class CertificateAccessController extends Controller
     public function purchase(Certificate $certificate): RedirectResponse
     {
         $user = auth()->user();
-        $fee  = $certificate->user_id === $user->id ? 0 : $this->searchFee();
+        $fee = $certificate->user_id === $user->id ? 0 : $this->searchFee();
 
         if ($this->hasAccess($user->id, $certificate->id)) {
             return redirect()->route('certificates.access.view', $certificate)
@@ -102,7 +104,7 @@ class CertificateAccessController extends Controller
 
         if ($fee > 0 && $user->wallet_balance < $fee) {
             return redirect()->route('wallet.index')
-                ->with('error', 'Insufficient wallet balance. You need ₦' . number_format($fee, 2) . '. Please top up your wallet.');
+                ->with('error', 'Insufficient wallet balance. You need ₦'.number_format($fee, 2).'. Please top up your wallet.');
         }
 
         DB::transaction(function () use ($user, $certificate, $fee) {
@@ -115,7 +117,7 @@ class CertificateAccessController extends Controller
                 ->first();
 
             if ($existingAccess) {
-                throw new \Illuminate\Validation\ValidationException(
+                throw new ValidationException(
                     validator([], []),
                     redirect()->route('certificates.access.view', $certificate)
                         ->with('success', 'You already have access to this certificate.')
@@ -123,51 +125,51 @@ class CertificateAccessController extends Controller
             }
 
             if ($fee > 0) {
-                $lockedUser = \App\Models\User::where('id', $user->id)->lockForUpdate()->first();
+                $lockedUser = User::where('id', $user->id)->lockForUpdate()->first();
                 if ($lockedUser->wallet_balance < $fee) {
-                    throw new \Illuminate\Validation\ValidationException(
+                    throw new ValidationException(
                         validator([], []),
                         redirect()->route('wallet.index')
                             ->with('error', 'Insufficient wallet balance. Please top up your wallet.')
                     );
                 }
                 $lockedUser->decrement('wallet_balance', $fee);
-                $newBalance = \App\Models\User::find($user->id)->wallet_balance;
+                $newBalance = User::find($user->id)->wallet_balance;
 
-                $ref     = 'CERT-' . strtoupper(Str::random(10));
+                $ref = 'CERT-'.strtoupper(Str::random(10));
                 $payment = Payment::create([
-                    'user_id'      => $user->id,
+                    'user_id' => $user->id,
                     'payable_type' => CertificateAccess::class,
-                    'payable_id'   => 0,
-                    'reference'    => $ref,
-                    'amount'       => $fee,
-                    'currency'     => 'NGN',
-                    'status'       => 'success',
-                    'gateway'      => 'wallet',
-                    'description'  => "Certificate access: {$certificate->certificate_number}",
+                    'payable_id' => 0,
+                    'reference' => $ref,
+                    'amount' => $fee,
+                    'currency' => 'NGN',
+                    'status' => 'success',
+                    'gateway' => 'wallet',
+                    'description' => "Certificate access: {$certificate->certificate_number}",
                 ]);
 
                 WalletTransaction::create([
-                    'user_id'              => $user->id,
-                    'type'                 => 'debit',
-                    'amount'               => $fee,
-                    'balance_after'        => $newBalance,
-                    'description'          => "Certificate access — {$certificate->certificate_number}",
-                    'reference'            => $ref,
+                    'user_id' => $user->id,
+                    'type' => 'debit',
+                    'amount' => $fee,
+                    'balance_after' => $newBalance,
+                    'description' => "Certificate access — {$certificate->certificate_number}",
+                    'reference' => $ref,
                     'transactionable_type' => Payment::class,
-                    'transactionable_id'   => $payment->id,
+                    'transactionable_id' => $payment->id,
                 ]);
             }
 
             // Owner gets permanent access (null expiry); paid users get 30 days
             $access = CertificateAccess::create([
-                'user_id'        => $user->id,
+                'user_id' => $user->id,
                 'certificate_id' => $certificate->id,
-                'asset_id'       => $certificate->asset_id,
-                'fee_paid'       => $fee,
-                'payment_id'     => $payment?->id,
-                'status'         => 'paid',
-                'expires_at'     => $fee > 0 ? now()->addDays(self::ACCESS_DAYS) : null,
+                'asset_id' => $certificate->asset_id,
+                'fee_paid' => $fee,
+                'payment_id' => $payment?->id,
+                'status' => 'paid',
+                'expires_at' => $fee > 0 ? now()->addDays(self::ACCESS_DAYS) : null,
             ]);
 
             if ($payment) {
@@ -178,7 +180,7 @@ class CertificateAccessController extends Controller
         AuditLog::record('certificate_accessed', "Certificate {$certificate->certificate_number} accessed");
 
         $msg = $fee > 0
-            ? '₦' . number_format($fee, 2) . ' deducted. You can view and download this certificate for ' . self::ACCESS_DAYS . ' days.'
+            ? '₦'.number_format($fee, 2).' deducted. You can view and download this certificate for '.self::ACCESS_DAYS.' days.'
             : 'Access granted to your own certificate.';
 
         return redirect()->route('certificates.access.view', $certificate)->with('success', $msg);
@@ -186,10 +188,10 @@ class CertificateAccessController extends Controller
 
     public function view(Certificate $certificate): View|RedirectResponse
     {
-        $user    = auth()->user();
+        $user = auth()->user();
         $isOwner = $certificate->user_id === $user->id || $user->isAdmin();
 
-        if (!$isOwner && !$this->hasAccess($user->id, $certificate->id)) {
+        if (! $isOwner && ! $this->hasAccess($user->id, $certificate->id)) {
             return redirect()->route('certificates.access.request', $certificate)
                 ->with('error', 'Purchase access to view this certificate.');
         }
@@ -205,13 +207,13 @@ class CertificateAccessController extends Controller
 
     public function download(Certificate $certificate): View|RedirectResponse
     {
-        $user    = auth()->user();
+        $user = auth()->user();
         $isOwner = $certificate->user_id === $user->id || $user->isAdmin();
 
-        if (!$isOwner) {
+        if (! $isOwner) {
             $access = $this->getAccess($user->id, $certificate->id);
 
-            if (!$access) {
+            if (! $access) {
                 return redirect()->route('certificates.access.request', $certificate)
                     ->with('error', 'Purchase access to download this certificate.');
             }
@@ -219,7 +221,7 @@ class CertificateAccessController extends Controller
             // Verify download window is still open
             if ($access->expires_at && $access->expires_at->isPast()) {
                 return redirect()->route('certificates.access.request', $certificate)
-                    ->with('error', 'Your ' . self::ACCESS_DAYS . '-day access has expired. Please purchase access again.');
+                    ->with('error', 'Your '.self::ACCESS_DAYS.'-day access has expired. Please purchase access again.');
             }
         }
 

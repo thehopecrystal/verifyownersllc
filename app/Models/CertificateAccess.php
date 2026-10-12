@@ -15,7 +15,7 @@ class CertificateAccess extends Model
     protected function casts(): array
     {
         return [
-            'fee_paid'   => 'decimal:2',
+            'fee_paid' => 'decimal:2',
             'expires_at' => 'datetime',
         ];
     }
@@ -26,8 +26,23 @@ class CertificateAccess extends Model
             && ($this->expires_at === null || $this->expires_at->isFuture());
     }
 
-    public function user(): BelongsTo        { return $this->belongsTo(User::class); }
-    public function certificate(): BelongsTo { return $this->belongsTo(Certificate::class); }
-    public function asset(): BelongsTo       { return $this->belongsTo(Asset::class); }
-    public function payment(): BelongsTo     { return $this->belongsTo(Payment::class); }
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function certificate(): BelongsTo
+    {
+        return $this->belongsTo(Certificate::class);
+    }
+
+    public function asset(): BelongsTo
+    {
+        return $this->belongsTo(Asset::class);
+    }
+
+    public function payment(): BelongsTo
+    {
+        return $this->belongsTo(Payment::class);
+    }
 }

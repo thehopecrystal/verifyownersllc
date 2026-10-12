@@ -36,7 +36,7 @@ $subfolder = getenv('APP_URL_SUBFOLDER');
 if ($subfolder === false || $subfolder === '') {
     $subfolder = basename(dirname(__DIR__));
 }
-$subfolder = '/' . trim($subfolder, '/');
+$subfolder = '/'.trim($subfolder, '/');
 
 // The app can be reached through two equivalent URLs:
 //
@@ -52,7 +52,7 @@ $subfolder = '/' . trim($subfolder, '/');
 // generation, logging) sees the corrected path.
 $stripPrefixes = [];
 if ($subfolder !== '/') {
-    $stripPrefixes[] = $subfolder . '/public';
+    $stripPrefixes[] = $subfolder.'/public';
     $stripPrefixes[] = $subfolder;
 }
 $stripPrefixes[] = '/public';
@@ -69,13 +69,13 @@ if (isset($_SERVER['REQUEST_URI'])) {
     foreach ($stripPrefixes as $prefix) {
         if ($requestUri === $prefix) {
             $stripped = '/';
-            $_SERVER['REQUEST_URI'] = $stripped . $queryString;
+            $_SERVER['REQUEST_URI'] = $stripped.$queryString;
             break;
         }
 
-        if (str_starts_with($requestUri, $prefix . '/')) {
+        if (str_starts_with($requestUri, $prefix.'/')) {
             $stripped = substr($requestUri, strlen($prefix));
-            $_SERVER['REQUEST_URI'] = $stripped . $queryString;
+            $_SERVER['REQUEST_URI'] = $stripped.$queryString;
             break;
         }
     }

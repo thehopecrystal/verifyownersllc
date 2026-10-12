@@ -32,8 +32,8 @@ class InspectionController extends Controller
         ]);
 
         $schedule->update([
-            'report'       => $request->report,
-            'status'       => 'completed',
+            'report' => $request->report,
+            'status' => 'completed',
             'completed_at' => now(),
         ]);
 
@@ -42,8 +42,8 @@ class InspectionController extends Controller
         if ($verification && $verification->current_stage === 'field_inspection') {
             $verification->update([
                 'current_stage' => 'government_verification',
-                'stage_order'   => 4,
-                'status'        => 'government_review',
+                'stage_order' => 4,
+                'status' => 'government_review',
             ]);
         }
 

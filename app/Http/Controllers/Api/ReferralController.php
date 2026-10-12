@@ -24,27 +24,27 @@ class ReferralController extends Controller
         return response()->json([
             'referral_code' => $user->referral_code,
             'referral_link' => route('register', ['ref' => $user->referral_code]),
-            'stats'         => [
-                'total'     => Referral::where('referrer_id', $user->id)->count(),
+            'stats' => [
+                'total' => Referral::where('referrer_id', $user->id)->count(),
                 'completed' => Referral::where('referrer_id', $user->id)->where('status', 'completed')->count(),
-                'pending'   => Referral::where('referrer_id', $user->id)->where('status', 'pending')->count(),
-                'rewards'   => (float) Referral::where('referrer_id', $user->id)->where('status', 'completed')->sum('reward_amount'),
+                'pending' => Referral::where('referrer_id', $user->id)->where('status', 'pending')->count(),
+                'rewards' => (float) Referral::where('referrer_id', $user->id)->where('status', 'completed')->sum('reward_amount'),
             ],
             'data' => collect($referrals->items())->map(fn ($referral) => [
-                'id'         => $referral->id,
-                'status'     => $referral->status,
+                'id' => $referral->id,
+                'status' => $referral->status,
                 'reward_amount' => (float) $referral->reward_amount,
-                'referred'   => $referral->referred ? [
-                    'name'  => $referral->referred->name,
+                'referred' => $referral->referred ? [
+                    'name' => $referral->referred->name,
                     'joined_at' => $referral->referred->created_at->toISOString(),
                 ] : null,
                 'created_at' => $referral->created_at->toISOString(),
             ]),
             'pagination' => [
                 'current_page' => $referrals->currentPage(),
-                'last_page'    => $referrals->lastPage(),
-                'per_page'     => $referrals->perPage(),
-                'total'        => $referrals->total(),
+                'last_page' => $referrals->lastPage(),
+                'per_page' => $referrals->perPage(),
+                'total' => $referrals->total(),
             ],
         ]);
     }

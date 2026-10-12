@@ -32,7 +32,7 @@ class AgentController extends Controller
 
         return response()->json([
             'stats' => [
-                'client_count'       => $clientIds->count(),
+                'client_count' => $clientIds->count(),
                 'total_client_assets' => Asset::whereIn('user_id', $clientIds)->count(),
                 'pending_commissions' => (float) WalletTransaction::where('user_id', $agent->id)
                     ->where('type', 'credit')
@@ -42,9 +42,9 @@ class AgentController extends Controller
             'data' => collect($clients->items())->map(fn (AgentClient $relation) => $this->format($relation)),
             'pagination' => [
                 'current_page' => $clients->currentPage(),
-                'last_page'    => $clients->lastPage(),
-                'per_page'     => $clients->perPage(),
-                'total'        => $clients->total(),
+                'last_page' => $clients->lastPage(),
+                'per_page' => $clients->perPage(),
+                'total' => $clients->total(),
             ],
         ]);
     }
@@ -65,9 +65,9 @@ class AgentController extends Controller
             'data' => collect($clients->items())->map(fn (AgentClient $relation) => $this->format($relation)),
             'pagination' => [
                 'current_page' => $clients->currentPage(),
-                'last_page'    => $clients->lastPage(),
-                'per_page'     => $clients->perPage(),
-                'total'        => $clients->total(),
+                'last_page' => $clients->lastPage(),
+                'per_page' => $clients->perPage(),
+                'total' => $clients->total(),
             ],
         ]);
     }
@@ -79,16 +79,16 @@ class AgentController extends Controller
     {
         $this->authorizeAgent($request);
 
-        $agent     = $request->user();
+        $agent = $request->user();
         $validated = $request->validate([
-            'email'           => ['required', 'email'],
+            'email' => ['required', 'email'],
             'commission_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
-            'notes'           => ['nullable', 'string', 'max:500'],
+            'notes' => ['nullable', 'string', 'max:500'],
         ]);
 
         $client = User::where('email', $validated['email'])->first();
 
-        if (!$client) {
+        if (! $client) {
             return response()->json(['message' => 'No user found with that email address.'], 422);
         }
 
@@ -105,16 +105,16 @@ class AgentController extends Controller
         }
 
         $relation = AgentClient::create([
-            'agent_id'        => $agent->id,
-            'client_id'       => $client->id,
-            'status'          => 'active',
+            'agent_id' => $agent->id,
+            'client_id' => $client->id,
+            'status' => 'active',
             'commission_rate' => $validated['commission_rate'] ?? 0,
-            'notes'           => $validated['notes'] ?? null,
+            'notes' => $validated['notes'] ?? null,
         ]);
 
         return response()->json([
             'message' => "{$client->name} has been added as your client.",
-            'data'    => $this->format($relation),
+            'data' => $this->format($relation),
         ], 201);
     }
 
@@ -145,16 +145,16 @@ class AgentController extends Controller
     private function format(AgentClient $relation): array
     {
         return [
-            'id'              => $relation->id,
-            'status'          => $relation->status,
+            'id' => $relation->id,
+            'status' => $relation->status,
             'commission_rate' => (float) $relation->commission_rate,
-            'notes'           => $relation->notes,
-            'client'          => $relation->client ? [
-                'id'    => $relation->client->id,
-                'name'  => $relation->client->name,
+            'notes' => $relation->notes,
+            'client' => $relation->client ? [
+                'id' => $relation->client->id,
+                'name' => $relation->client->name,
                 'email' => $relation->client->email,
             ] : null,
-            'created_at'      => $relation->created_at->toISOString(),
+            'created_at' => $relation->created_at->toISOString(),
         ];
     }
 }

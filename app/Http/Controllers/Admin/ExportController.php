@@ -8,12 +8,12 @@ use App\Models\AuditLog;
 use App\Models\User;
 use App\Models\VerificationRequest;
 use Illuminate\Http\Request;
-use Illuminate\Http\Response;
+use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ExportController extends Controller
 {
-    public function index(): \Illuminate\View\View
+    public function index(): View
     {
         return view('admin.exports.index');
     }
@@ -21,23 +21,23 @@ class ExportController extends Controller
     public function exportUsers(Request $request): StreamedResponse
     {
         $request->validate([
-            'date_from'  => ['nullable', 'date'],
-            'date_to'    => ['nullable', 'date', 'after_or_equal:date_from'],
-            'role'       => ['nullable', 'string'],
+            'date_from' => ['nullable', 'date'],
+            'date_to' => ['nullable', 'date', 'after_or_equal:date_from'],
+            'role' => ['nullable', 'string'],
             'kyc_status' => ['nullable', 'string'],
         ]);
 
         $query = User::withCount('assets')
             ->when($request->date_from, fn ($q) => $q->whereDate('created_at', '>=', $request->date_from))
-            ->when($request->date_to,   fn ($q) => $q->whereDate('created_at', '<=', $request->date_to))
-            ->when($request->role,       fn ($q) => $q->where('role', $request->role))
+            ->when($request->date_to, fn ($q) => $q->whereDate('created_at', '<=', $request->date_to))
+            ->when($request->role, fn ($q) => $q->where('role', $request->role))
             ->when($request->kyc_status, fn ($q) => $q->where('kyc_status', $request->kyc_status))
             ->orderByDesc('created_at');
 
         $rowCount = $query->count();
         AuditLog::record('data_export', "Exported users CSV: {$rowCount} rows");
 
-        $filename = 'users_export_' . now()->format('Ymd_His') . '.csv';
+        $filename = 'users_export_'.now()->format('Ymd_His').'.csv';
 
         return response()->streamDownload(function () use ($query) {
             $handle = fopen('php://output', 'w');
@@ -71,22 +71,22 @@ class ExportController extends Controller
     {
         $request->validate([
             'date_from' => ['nullable', 'date'],
-            'date_to'   => ['nullable', 'date', 'after_or_equal:date_from'],
-            'status'    => ['nullable', 'string'],
-            'type'      => ['nullable', 'string'],
+            'date_to' => ['nullable', 'date', 'after_or_equal:date_from'],
+            'status' => ['nullable', 'string'],
+            'type' => ['nullable', 'string'],
         ]);
 
         $query = Asset::with('owner')
             ->when($request->date_from, fn ($q) => $q->whereDate('created_at', '>=', $request->date_from))
-            ->when($request->date_to,   fn ($q) => $q->whereDate('created_at', '<=', $request->date_to))
-            ->when($request->status,    fn ($q) => $q->where('status', $request->status))
-            ->when($request->type,      fn ($q) => $q->where('asset_type', $request->type))
+            ->when($request->date_to, fn ($q) => $q->whereDate('created_at', '<=', $request->date_to))
+            ->when($request->status, fn ($q) => $q->where('status', $request->status))
+            ->when($request->type, fn ($q) => $q->where('asset_type', $request->type))
             ->orderByDesc('created_at');
 
         $rowCount = $query->count();
         AuditLog::record('data_export', "Exported assets CSV: {$rowCount} rows");
 
-        $filename = 'assets_export_' . now()->format('Ymd_His') . '.csv';
+        $filename = 'assets_export_'.now()->format('Ymd_His').'.csv';
 
         return response()->streamDownload(function () use ($query) {
             $handle = fopen('php://output', 'w');
@@ -120,20 +120,20 @@ class ExportController extends Controller
     {
         $request->validate([
             'date_from' => ['nullable', 'date'],
-            'date_to'   => ['nullable', 'date', 'after_or_equal:date_from'],
-            'status'    => ['nullable', 'string'],
+            'date_to' => ['nullable', 'date', 'after_or_equal:date_from'],
+            'status' => ['nullable', 'string'],
         ]);
 
         $query = VerificationRequest::with(['asset', 'requester'])
             ->when($request->date_from, fn ($q) => $q->whereDate('created_at', '>=', $request->date_from))
-            ->when($request->date_to,   fn ($q) => $q->whereDate('created_at', '<=', $request->date_to))
-            ->when($request->status,    fn ($q) => $q->where('status', $request->status))
+            ->when($request->date_to, fn ($q) => $q->whereDate('created_at', '<=', $request->date_to))
+            ->when($request->status, fn ($q) => $q->where('status', $request->status))
             ->orderByDesc('created_at');
 
         $rowCount = $query->count();
         AuditLog::record('data_export', "Exported verifications CSV: {$rowCount} rows");
 
-        $filename = 'verifications_export_' . now()->format('Ymd_His') . '.csv';
+        $filename = 'verifications_export_'.now()->format('Ymd_His').'.csv';
 
         return response()->streamDownload(function () use ($query) {
             $handle = fopen('php://output', 'w');

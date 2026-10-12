@@ -29,7 +29,7 @@ class CorporateController extends Controller
         $account->load(['owner', 'plan', 'memberRecords.user']);
 
         $members = $account->memberRecords()->with('user')->paginate(20);
-        $assets  = $account->assets()->with(['vehicle', 'electronics', 'landProperty'])->latest()->paginate(15);
+        $assets = $account->assets()->with(['vehicle', 'electronics', 'landProperty'])->latest()->paginate(15);
 
         return view('admin.corporate.show', compact('account', 'members', 'assets'));
     }

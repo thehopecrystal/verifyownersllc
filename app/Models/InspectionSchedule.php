@@ -21,6 +21,13 @@ class InspectionSchedule extends Model
         ];
     }
 
-    public function verificationRequest(): BelongsTo { return $this->belongsTo(VerificationRequest::class); }
-    public function inspector(): BelongsTo { return $this->belongsTo(User::class, 'inspector_id'); }
+    public function verificationRequest(): BelongsTo
+    {
+        return $this->belongsTo(VerificationRequest::class);
+    }
+
+    public function inspector(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'inspector_id');
+    }
 }

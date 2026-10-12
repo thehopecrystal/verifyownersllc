@@ -23,9 +23,9 @@ class CaptchaService
     public function siteKey(): ?string
     {
         return match ($this->driver()) {
-            'hcaptcha'  => Setting::get('hcaptcha_site_key'),
+            'hcaptcha' => Setting::get('hcaptcha_site_key'),
             'recaptcha' => Setting::get('recaptcha_site_key'),
-            default     => null,
+            default => null,
         };
     }
 
@@ -40,11 +40,11 @@ class CaptchaService
         $tokenField = $driver === 'hcaptcha' ? 'h-captcha-response' : 'g-recaptcha-response';
         $token = $request->input($tokenField);
 
-        if (!$token) {
+        if (! $token) {
             return false;
         }
 
-        $cacheKey = 'captcha_seen:' . hash('sha256', $token);
+        $cacheKey = 'captcha_seen:'.hash('sha256', $token);
 
         if (Cache::has($cacheKey)) {
             return false;
@@ -54,7 +54,7 @@ class CaptchaService
             if ($driver === 'hcaptcha') {
                 $secret = Setting::getEncrypted('hcaptcha_secret_key');
                 $response = Http::asForm()->timeout(10)->post('https://hcaptcha.com/siteverify', [
-                    'secret'   => $secret,
+                    'secret' => $secret,
                     'response' => $token,
                     'remoteip' => $request->ip(),
                 ]);
@@ -62,13 +62,14 @@ class CaptchaService
                 if ($success) {
                     Cache::put($cacheKey, 1, now()->addMinutes(5));
                 }
+
                 return $success;
             }
 
             if ($driver === 'recaptcha') {
                 $secret = Setting::getEncrypted('recaptcha_secret_key');
                 $response = Http::asForm()->timeout(10)->post('https://www.google.com/recaptcha/api/siteverify', [
-                    'secret'   => $secret,
+                    'secret' => $secret,
                     'response' => $token,
                     'remoteip' => $request->ip(),
                 ]);
@@ -76,14 +77,17 @@ class CaptchaService
                 if ($success) {
                     Cache::put($cacheKey, 1, now()->addMinutes(5));
                 }
+
                 return $success;
             }
         } catch (\Exception $e) {
-            Log::warning('Captcha provider unreachable: ' . $e->getMessage());
+            Log::warning('Captcha provider unreachable: '.$e->getMessage());
             if (config('app.captcha_fail_open', false)) {
                 Log::warning('captcha_fail_open is enabled — allowing request through despite provider outage');
+
                 return true;
             }
+
             return false;
         }
 

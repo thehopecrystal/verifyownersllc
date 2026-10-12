@@ -15,9 +15,9 @@ class CorporateAccountMember extends Model
     protected function casts(): array
     {
         return [
-            'can_register_assets'    => 'boolean',
+            'can_register_assets' => 'boolean',
             'can_initiate_transfers' => 'boolean',
-            'joined_at'              => 'datetime',
+            'joined_at' => 'datetime',
         ];
     }
 

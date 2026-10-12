@@ -8,7 +8,6 @@ use App\Services\PaymentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 
 class PaymentController extends Controller
 {
@@ -22,7 +21,7 @@ class PaymentController extends Controller
     public function index(Request $request): JsonResponse
     {
         $request->validate([
-            'status'  => ['nullable', 'in:pending,success,failed,refunded'],
+            'status' => ['nullable', 'in:pending,success,failed,refunded'],
             'gateway' => ['nullable', 'in:paystack,flutterwave,stripe,wallet,bank_transfer'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
         ]);
@@ -42,9 +41,9 @@ class PaymentController extends Controller
             'data' => $payments->map(fn (Payment $payment) => $this->formatPayment($payment)),
             'pagination' => [
                 'current_page' => $payments->currentPage(),
-                'last_page'    => $payments->lastPage(),
-                'per_page'     => $payments->perPage(),
-                'total'        => $payments->total(),
+                'last_page' => $payments->lastPage(),
+                'per_page' => $payments->perPage(),
+                'total' => $payments->total(),
             ],
         ]);
     }
@@ -70,32 +69,32 @@ class PaymentController extends Controller
             ->where('user_id', $request->user()->id)
             ->first();
 
-        if (!$payment) {
+        if (! $payment) {
             return response()->json(['message' => 'Payment not found.'], 404);
         }
 
         if ($payment->status === 'success') {
             return response()->json([
-                'verified'  => true,
+                'verified' => true,
                 'reference' => $payment->reference,
-                'amount'    => $payment->amount,
-                'status'    => $payment->status,
+                'amount' => $payment->amount,
+                'status' => $payment->status,
             ]);
         }
 
         if ($payment->gateway !== 'paystack') {
             return response()->json([
                 'verified' => false,
-                'message'  => 'Verification only supported for Paystack payments.',
+                'message' => 'Verification only supported for Paystack payments.',
             ], 400);
         }
 
         $result = $this->paymentService->verifyWithPaystack($reference);
 
-        if (!$result['success']) {
+        if (! $result['success']) {
             return response()->json([
                 'verified' => false,
-                'message'  => $result['message'],
+                'message' => $result['message'],
             ], 502);
         }
 
@@ -104,24 +103,24 @@ class PaymentController extends Controller
         });
 
         return response()->json([
-            'verified'  => true,
+            'verified' => true,
             'reference' => $payment->reference,
-            'amount'    => $payment->amount,
-            'status'    => $payment->fresh()->status,
+            'amount' => $payment->amount,
+            'status' => $payment->fresh()->status,
         ]);
     }
 
     private function formatPayment(Payment $payment, bool $detailed = false): array
     {
         $data = [
-            'id'          => $payment->id,
-            'reference'   => $payment->reference,
-            'amount'      => (float) $payment->amount,
-            'currency'    => $payment->currency,
-            'status'      => $payment->status,
-            'gateway'     => $payment->gateway,
+            'id' => $payment->id,
+            'reference' => $payment->reference,
+            'amount' => (float) $payment->amount,
+            'currency' => $payment->currency,
+            'status' => $payment->status,
+            'gateway' => $payment->gateway,
             'description' => $payment->description,
-            'created_at'  => $payment->created_at->toISOString(),
+            'created_at' => $payment->created_at->toISOString(),
         ];
 
         if ($detailed) {

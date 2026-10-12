@@ -15,16 +15,19 @@ class Export extends Model
     protected function casts(): array
     {
         return [
-            'filters'      => 'array',
+            'filters' => 'array',
             'completed_at' => 'datetime',
-            'expires_at'   => 'datetime',
+            'expires_at' => 'datetime',
         ];
     }
 
     public function getDownloadUrlAttribute(): ?string
     {
-        if (!$this->file_path) return null;
-        return asset('storage/' . $this->file_path);
+        if (! $this->file_path) {
+            return null;
+        }
+
+        return asset('storage/'.$this->file_path);
     }
 
     public function user(): BelongsTo

@@ -17,6 +17,13 @@ class StolenReport extends Model
         return ['date_stolen' => 'date', 'recovered_at' => 'datetime'];
     }
 
-    public function asset(): BelongsTo { return $this->belongsTo(Asset::class); }
-    public function reporter(): BelongsTo { return $this->belongsTo(User::class, 'reported_by'); }
+    public function asset(): BelongsTo
+    {
+        return $this->belongsTo(Asset::class);
+    }
+
+    public function reporter(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'reported_by');
+    }
 }

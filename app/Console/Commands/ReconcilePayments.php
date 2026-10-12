@@ -29,6 +29,7 @@ class ReconcilePayments extends Command
 
         if ($pendingPayments->isEmpty()) {
             $this->info("No pending Paystack payments found in the last {$days} day(s).");
+
             return Command::SUCCESS;
         }
 
@@ -40,30 +41,31 @@ class ReconcilePayments extends Command
         foreach ($pendingPayments as $payment) {
             try {
                 $response = Http::withToken(config('services.paystack.secret'))
-                    ->get(config('services.paystack.url') . "/transaction/verify/{$payment->reference}");
+                    ->get(config('services.paystack.url')."/transaction/verify/{$payment->reference}");
 
-                if (!$response->successful()) {
+                if (! $response->successful()) {
                     $this->warn("  [SKIP] Could not verify {$payment->reference}: HTTP {$response->status()}");
+
                     continue;
                 }
 
                 $data = $response->json('data');
                 $gatewayStatus = $data['status'] ?? 'unknown';
 
-                if ($gatewayStatus === 'success' && !$dryRun) {
+                if ($gatewayStatus === 'success' && ! $dryRun) {
                     $payment->update([
-                        'status'            => 'success',
+                        'status' => 'success',
                         'gateway_reference' => $data['id'] ?? null,
-                        'gateway_response'  => $data,
+                        'gateway_response' => $data,
                     ]);
                     $this->info("  [RECONCILED] {$payment->reference} -> success");
                     $reconciled++;
                 } elseif ($gatewayStatus === 'failed' || $gatewayStatus === 'abandoned') {
-                    if (!$dryRun) {
+                    if (! $dryRun) {
                         $payment->update([
-                            'status'            => 'failed',
+                            'status' => 'failed',
                             'gateway_reference' => $data['id'] ?? null,
-                            'gateway_response'  => $data,
+                            'gateway_response' => $data,
                         ]);
                     }
                     $this->info("  [CONFIRMED FAILED] {$payment->reference} -> {$gatewayStatus}");
@@ -83,14 +85,14 @@ class ReconcilePayments extends Command
         $this->info("Reconciliation complete: {$reconciled} reconciled, {$failed} confirmed failed.");
 
         if ($dryRun) {
-            $this->warn("This was a dry run — no changes were made.");
+            $this->warn('This was a dry run — no changes were made.');
         }
 
-        Log::info("Payment reconciliation completed", [
-            'total'      => $pendingPayments->count(),
+        Log::info('Payment reconciliation completed', [
+            'total' => $pendingPayments->count(),
             'reconciled' => $reconciled,
-            'failed'     => $failed,
-            'dry_run'    => $dryRun,
+            'failed' => $failed,
+            'dry_run' => $dryRun,
         ]);
 
         return Command::SUCCESS;

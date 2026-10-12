@@ -12,11 +12,11 @@ class TwoFactorMiddleware
     {
         $user = auth()->user();
 
-        if ($user && $user->two_factor_enabled && !$request->session()->get('2fa_passed')) {
+        if ($user && $user->two_factor_enabled && ! $request->session()->get('2fa_passed')) {
             return redirect()->route('two-factor.verify');
         }
 
-        if ($mode === 'sensitive' && $user && !$user->two_factor_enabled && !$request->session()->get('sensitive_op_verified')) {
+        if ($mode === 'sensitive' && $user && ! $user->two_factor_enabled && ! $request->session()->get('sensitive_op_verified')) {
             return redirect()->route('sensitive-op.verify')
                 ->with('intended', $request->fullUrl());
         }

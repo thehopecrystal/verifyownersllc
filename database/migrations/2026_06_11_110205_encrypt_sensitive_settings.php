@@ -20,14 +20,15 @@ return new class extends Migration
         foreach ($this->sensitiveKeys as $key) {
             $setting = DB::table('settings')->where('key', $key)->first();
 
-            if (!$setting || !$setting->value) {
+            if (! $setting || ! $setting->value) {
                 continue;
             }
 
             try {
                 Crypt::decryptString($setting->value);
+
                 continue; // Already encrypted
-            } catch (\Exception) {
+            } catch (Exception) {
                 // Plaintext — encrypt it now
             }
 
@@ -42,14 +43,14 @@ return new class extends Migration
         foreach ($this->sensitiveKeys as $key) {
             $setting = DB::table('settings')->where('key', $key)->first();
 
-            if (!$setting || !$setting->value) {
+            if (! $setting || ! $setting->value) {
                 continue;
             }
 
             try {
                 $plaintext = Crypt::decryptString($setting->value);
                 DB::table('settings')->where('key', $key)->update(['value' => $plaintext]);
-            } catch (\Exception) {
+            } catch (Exception) {
                 // Not encrypted, nothing to do
             }
         }

@@ -35,6 +35,7 @@ class MessageController extends Controller
                 $thread->latest_message = $thread->messages->first();
                 $thread->other_participant = $thread->participants
                     ->firstWhere('id', '!=', $user->id);
+
                 return $thread;
             });
 
@@ -75,6 +76,7 @@ class MessageController extends Controller
                     ->count();
                 $t->latest_message = $t->messages->first();
                 $t->other_participant = $t->participants->firstWhere('id', '!=', $user->id);
+
                 return $t;
             });
 
@@ -87,9 +89,9 @@ class MessageController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'subject'          => ['required', 'string', 'max:255'],
-            'recipient_email'  => ['required', 'email', 'exists:users,email'],
-            'body'             => ['required', 'string', 'min:5'],
+            'subject' => ['required', 'string', 'max:255'],
+            'recipient_email' => ['required', 'email', 'exists:users,email'],
+            'body' => ['required', 'string', 'min:5'],
         ]);
 
         $recipient = User::where('email', $validated['recipient_email'])->firstOrFail();
@@ -99,20 +101,20 @@ class MessageController extends Controller
         }
 
         $thread = MessageThread::create([
-            'subject'         => $validated['subject'],
+            'subject' => $validated['subject'],
             'last_message_at' => now(),
         ]);
 
         // Attach both participants
         $thread->participants()->attach([
-            auth()->id()   => ['last_read_at' => now()],
+            auth()->id() => ['last_read_at' => now()],
             $recipient->id => ['last_read_at' => null],
         ]);
 
         Message::create([
             'thread_id' => $thread->id,
             'sender_id' => auth()->id(),
-            'body'      => $validated['body'],
+            'body' => $validated['body'],
         ]);
 
         return redirect()->route('messages.show', $thread)
@@ -134,7 +136,7 @@ class MessageController extends Controller
         Message::create([
             'thread_id' => $thread->id,
             'sender_id' => $user->id,
-            'body'      => $validated['body'],
+            'body' => $validated['body'],
         ]);
 
         $thread->update(['last_message_at' => now()]);
@@ -154,9 +156,9 @@ class MessageController extends Controller
     public function startWithAsset(Request $request, Asset $asset): RedirectResponse
     {
         $validated = $request->validate([
-            'subject'         => ['required', 'string', 'max:255'],
+            'subject' => ['required', 'string', 'max:255'],
             'recipient_email' => ['required', 'email', 'exists:users,email'],
-            'body'            => ['required', 'string', 'min:5'],
+            'body' => ['required', 'string', 'min:5'],
         ]);
 
         $recipient = User::where('email', $validated['recipient_email'])->firstOrFail();
@@ -166,21 +168,21 @@ class MessageController extends Controller
         }
 
         $thread = MessageThread::create([
-            'subject'          => $validated['subject'],
-            'threadable_type'  => Asset::class,
-            'threadable_id'    => $asset->id,
-            'last_message_at'  => now(),
+            'subject' => $validated['subject'],
+            'threadable_type' => Asset::class,
+            'threadable_id' => $asset->id,
+            'last_message_at' => now(),
         ]);
 
         $thread->participants()->attach([
-            auth()->id()   => ['last_read_at' => now()],
+            auth()->id() => ['last_read_at' => now()],
             $recipient->id => ['last_read_at' => null],
         ]);
 
         Message::create([
             'thread_id' => $thread->id,
             'sender_id' => auth()->id(),
-            'body'      => $validated['body'],
+            'body' => $validated['body'],
         ]);
 
         return redirect()->route('messages.show', $thread)

@@ -65,6 +65,10 @@ Route::prefix('v1')->group(function () {
         Route::post('/auth/refresh', [AuthController::class, 'refresh'])->middleware('throttle:10,1')->name('api.v1.auth.refresh');
         Route::get('/auth/me', [AuthController::class, 'me'])->name('api.v1.auth.me');
 
+        // Account deletion (destructive — password required, heavily throttled)
+        Route::delete('/account', [AuthController::class, 'deleteAccount'])
+            ->middleware('throttle:3,1')->name('api.v1.account.delete');
+
         Route::middleware('throttle:6,1')->group(function () {
             Route::post('/auth/email/resend', [AuthController::class, 'resendVerificationEmail'])->name('api.v1.auth.email.resend');
             Route::post('/auth/email/verify/{id}/{hash}', [AuthController::class, 'verifyEmail'])->name('api.v1.auth.email.verify');

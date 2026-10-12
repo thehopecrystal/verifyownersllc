@@ -29,9 +29,14 @@ class Document extends Model
     public function getFileSizeHumanAttribute(): string
     {
         $bytes = $this->file_size;
-        if ($bytes >= 1048576) return round($bytes / 1048576, 2) . ' MB';
-        if ($bytes >= 1024) return round($bytes / 1024, 2) . ' KB';
-        return $bytes . ' B';
+        if ($bytes >= 1048576) {
+            return round($bytes / 1048576, 2).' MB';
+        }
+        if ($bytes >= 1024) {
+            return round($bytes / 1024, 2).' KB';
+        }
+
+        return $bytes.' B';
     }
 
     public function documentable(): MorphTo

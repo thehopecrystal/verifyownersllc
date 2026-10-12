@@ -36,52 +36,57 @@ class BankTransferController extends Controller
         $resp = $payment->gateway_response ?? [];
         $path = $resp['proof_path'] ?? null;
 
-        abort_if(!$path || !Storage::disk('local')->exists($path), 404);
+        abort_if(! $path || ! Storage::disk('local')->exists($path), 404);
 
         return response()->file(Storage::disk('local')->path($path));
     }
 
     public function approve(Request $request, Payment $payment): RedirectResponse
     {
-        try { DB::transaction(function () use ($payment) {
-            // Re-fetch inside transaction with lock to prevent double-approval race
-            $payment = Payment::where('id', $payment->id)->lockForUpdate()->firstOrFail();
+        try {
+            DB::transaction(function () use ($payment) {
+                // Re-fetch inside transaction with lock to prevent double-approval race
+                $payment = Payment::where('id', $payment->id)->lockForUpdate()->firstOrFail();
 
-            if ($payment->gateway !== 'bank_transfer' || $payment->status !== 'pending') {
-                throw new \RuntimeException('already_processed');
-            }
+                if ($payment->gateway !== 'bank_transfer' || $payment->status !== 'pending') {
+                    throw new \RuntimeException('already_processed');
+                }
 
-            $payment->update([
-                'status'            => 'success',
-                'gateway_reference' => 'admin-approved-' . now()->timestamp,
-            ]);
+                $payment->update([
+                    'status' => 'success',
+                    'gateway_reference' => 'admin-approved-'.now()->timestamp,
+                ]);
 
-            User::where('id', $payment->user_id)->lockForUpdate()->increment('wallet_balance', $payment->amount);
+                User::where('id', $payment->user_id)->lockForUpdate()->increment('wallet_balance', $payment->amount);
 
-            $newBalance = User::find($payment->user_id)->wallet_balance;
+                $newBalance = User::find($payment->user_id)->wallet_balance;
 
-            WalletTransaction::create([
-                'user_id'              => $payment->user_id,
-                'type'                 => 'credit',
-                'amount'               => $payment->amount,
-                'balance_after'        => $newBalance,
-                'description'          => 'Wallet top-up via bank transfer (verified)',
-                'reference'            => $payment->reference,
-                'transactionable_type' => Payment::class,
-                'transactionable_id'   => $payment->id,
-            ]);
+                WalletTransaction::create([
+                    'user_id' => $payment->user_id,
+                    'type' => 'credit',
+                    'amount' => $payment->amount,
+                    'balance_after' => $newBalance,
+                    'description' => 'Wallet top-up via bank transfer (verified)',
+                    'reference' => $payment->reference,
+                    'transactionable_type' => Payment::class,
+                    'transactionable_id' => $payment->id,
+                ]);
 
-            AuditLog::record('bank_transfer_approved', "Bank transfer approved: {$payment->reference} — ₦{$payment->amount}");
+                AuditLog::record('bank_transfer_approved', "Bank transfer approved: {$payment->reference} — ₦{$payment->amount}");
 
-            try { $payment->user->notify(new BankTransferStatusChanged($payment, 'approved')); } catch (\Exception) {}
-        }); } catch (\RuntimeException $e) {
+                try {
+                    $payment->user->notify(new BankTransferStatusChanged($payment, 'approved'));
+                } catch (\Exception) {
+                }
+            });
+        } catch (\RuntimeException $e) {
             if ($e->getMessage() === 'already_processed') {
                 return back()->with('error', 'This payment has already been processed.');
             }
             throw $e;
         }
 
-        return back()->with('success', "₦" . number_format($payment->amount, 2) . " credited to user's wallet.");
+        return back()->with('success', '₦'.number_format($payment->amount, 2)." credited to user's wallet.");
     }
 
     public function reject(Request $request, Payment $payment): RedirectResponse
@@ -99,7 +104,10 @@ class BankTransferController extends Controller
 
         AuditLog::record('bank_transfer_rejected', "Bank transfer rejected: {$payment->reference}");
 
-        try { $payment->user->notify(new BankTransferStatusChanged($payment->fresh(), 'rejected')); } catch (\Exception) {}
+        try {
+            $payment->user->notify(new BankTransferStatusChanged($payment->fresh(), 'rejected'));
+        } catch (\Exception) {
+        }
 
         return back()->with('success', 'Bank transfer has been rejected.');
     }

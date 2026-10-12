@@ -17,7 +17,7 @@ class MessageThread extends Model
     {
         return [
             'last_message_at' => 'datetime',
-            'is_closed'       => 'boolean',
+            'is_closed' => 'boolean',
         ];
     }
 

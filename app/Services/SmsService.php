@@ -49,18 +49,18 @@ class SmsService
         try {
             $response = Http::asForm()->timeout(10)->post(self::TERMII_ENDPOINT, [
                 'api_key' => Setting::getEncrypted('termii_api_key'),
-                'to'      => $phone,
-                'from'    => Setting::get('termii_sender_id', config('app.name')),
-                'sms'     => $message,
-                'type'    => 'plain',
+                'to' => $phone,
+                'from' => Setting::get('termii_sender_id', config('app.name')),
+                'sms' => $message,
+                'type' => 'plain',
                 'channel' => 'generic',
             ]);
 
             if (! $response->successful()) {
                 Log::error('SMS delivery failed', [
                     'provider' => 'termii',
-                    'status'   => $response->status(),
-                    'to'       => $this->maskPhone($phone),
+                    'status' => $response->status(),
+                    'to' => $this->maskPhone($phone),
                 ]);
 
                 return false;
@@ -72,8 +72,8 @@ class SmsService
         } catch (\Throwable $e) {
             Log::error('SMS delivery threw an exception', [
                 'provider' => 'termii',
-                'to'       => $this->maskPhone($phone),
-                'error'    => $e->getMessage(),
+                'to' => $this->maskPhone($phone),
+                'error' => $e->getMessage(),
             ]);
 
             return false;

@@ -15,7 +15,7 @@ class FraudAlert extends Model
     protected function casts(): array
     {
         return [
-            'evidence'    => 'array',
+            'evidence' => 'array',
             'is_resolved' => 'boolean',
             'resolved_at' => 'datetime',
         ];
@@ -24,11 +24,11 @@ class FraudAlert extends Model
     public function getSeverityColorAttribute(): string
     {
         return match ($this->severity) {
-            'low'      => 'gray',
-            'medium'   => 'yellow',
-            'high'     => 'orange',
+            'low' => 'gray',
+            'medium' => 'yellow',
+            'high' => 'orange',
             'critical' => 'red',
-            default    => 'gray',
+            default => 'gray',
         };
     }
 

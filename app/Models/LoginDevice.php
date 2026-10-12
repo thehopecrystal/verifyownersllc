@@ -15,8 +15,8 @@ class LoginDevice extends Model
     protected function casts(): array
     {
         return [
-            'is_trusted'    => 'boolean',
-            'last_seen_at'  => 'datetime',
+            'is_trusted' => 'boolean',
+            'last_seen_at' => 'datetime',
             'first_seen_at' => 'datetime',
         ];
     }

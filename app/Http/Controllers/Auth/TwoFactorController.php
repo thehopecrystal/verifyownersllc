@@ -9,7 +9,6 @@ use BaconQrCode\Renderer\RendererStyle\RendererStyle;
 use BaconQrCode\Writer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\View\View;
 use PragmaRX\Google2FA\Google2FA;
@@ -28,8 +27,8 @@ class TwoFactorController extends Controller
     {
         $request->validate(['code' => ['required', 'string', 'max:16']]);
 
-        $user       = auth()->user();
-        $code       = trim($request->input('code'));
+        $user = auth()->user();
+        $code = trim($request->input('code'));
         $isRecovery = preg_match(self::RECOVERY_CODE_PATTERN, strtoupper($code)) === 1;
 
         if ($isRecovery) {
@@ -38,10 +37,10 @@ class TwoFactorController extends Controller
                 return back()->withErrors(['code' => 'The recovery code is invalid or has already been used.']);
             }
         } else {
-            $google2fa = new Google2FA();
-            $valid     = $google2fa->verifyKey($user->two_factor_secret, $code);
+            $google2fa = new Google2FA;
+            $valid = $google2fa->verifyKey($user->two_factor_secret, $code);
 
-            if (!$valid) {
+            if (! $valid) {
                 return back()->withErrors(['code' => 'The authentication code is invalid. Please try again.']);
             }
         }
@@ -57,16 +56,16 @@ class TwoFactorController extends Controller
 
     public function setup(Request $request): View
     {
-        $google2fa = new Google2FA();
-        $secret    = $request->session()->get('2fa_setup_secret') ?? $google2fa->generateSecretKey();
+        $google2fa = new Google2FA;
+        $secret = $request->session()->get('2fa_setup_secret') ?? $google2fa->generateSecretKey();
 
         $request->session()->put('2fa_setup_secret', $secret);
         $request->session()->put('2fa_setup_started_at', now()->timestamp);
 
         $qrCodeUrl = $google2fa->getQRCodeUrl(config('app.name'), auth()->user()->email, $secret);
 
-        $renderer  = new ImageRenderer(new RendererStyle(200), new SvgImageBackEnd());
-        $writer    = new Writer($renderer);
+        $renderer = new ImageRenderer(new RendererStyle(200), new SvgImageBackEnd);
+        $writer = new Writer($renderer);
         $qrCodeSvg = base64_encode($writer->writeString($qrCodeUrl));
 
         return view('auth.two-factor-setup', compact('secret', 'qrCodeSvg'));
@@ -76,10 +75,10 @@ class TwoFactorController extends Controller
     {
         $request->validate(['code' => ['required', 'string', 'digits:6']]);
 
-        $secret    = $request->session()->get('2fa_setup_secret');
+        $secret = $request->session()->get('2fa_setup_secret');
         $startedAt = $request->session()->get('2fa_setup_started_at', 0);
 
-        if (!$secret) {
+        if (! $secret) {
             return redirect()->route('two-factor.setup')
                 ->with('error', 'Setup session expired. Please start again.');
         }
@@ -87,19 +86,20 @@ class TwoFactorController extends Controller
         // Expire setup after 15 minutes
         if (now()->timestamp - $startedAt > 900) {
             $request->session()->forget(['2fa_setup_secret', '2fa_setup_started_at']);
+
             return redirect()->route('two-factor.setup')
                 ->with('error', 'Setup session expired (15 min). Please start again.');
         }
 
-        $google2fa = new Google2FA();
-        if (!$google2fa->verifyKey($secret, $request->code)) {
+        $google2fa = new Google2FA;
+        if (! $google2fa->verifyKey($secret, $request->code)) {
             return back()->withErrors(['code' => 'The verification code is incorrect. Please check your authenticator app.']);
         }
 
         $user = auth()->user();
 
         $user->forceFill([
-            'two_factor_secret'  => $secret,
+            'two_factor_secret' => $secret,
             'two_factor_enabled' => true,
         ])->save();
 
@@ -159,13 +159,13 @@ class TwoFactorController extends Controller
 
         $user = auth()->user();
 
-        if (!Hash::check($request->password, $user->password)) {
+        if (! Hash::check($request->password, $user->password)) {
             return back()->withErrors(['password' => 'The password you entered is incorrect.']);
         }
 
         $user->forceFill([
-            'two_factor_enabled'        => false,
-            'two_factor_secret'         => null,
+            'two_factor_enabled' => false,
+            'two_factor_secret' => null,
             'two_factor_recovery_codes' => null,
         ])->save();
 

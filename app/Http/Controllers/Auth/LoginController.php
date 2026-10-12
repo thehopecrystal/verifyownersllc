@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\LoginDevice;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -21,7 +22,7 @@ class LoginController extends Controller
     public function login(Request $request): RedirectResponse
     {
         $request->validate([
-            'login'    => ['required', 'string'],
+            'login' => ['required', 'string'],
             'password' => ['required'],
         ]);
 
@@ -31,8 +32,8 @@ class LoginController extends Controller
         if (filter_var($loginInput, FILTER_VALIDATE_EMAIL)) {
             $email = $loginInput;
         } else {
-            $email = \App\Models\User::where('username', $loginInput)->value('email');
-            if (!$email) {
+            $email = User::where('username', $loginInput)->value('email');
+            if (! $email) {
                 // Use generic error to prevent username enumeration
                 throw ValidationException::withMessages([
                     'login' => __('auth.failed'),
@@ -40,7 +41,7 @@ class LoginController extends Controller
             }
         }
 
-        if (!Auth::attempt(['email' => $email, 'password' => $request->password], $request->boolean('remember'))) {
+        if (! Auth::attempt(['email' => $email, 'password' => $request->password], $request->boolean('remember'))) {
             throw ValidationException::withMessages([
                 'login' => __('auth.failed'),
             ]);
@@ -48,7 +49,7 @@ class LoginController extends Controller
 
         $user = Auth::user();
 
-        if (!$user->is_active) {
+        if (! $user->is_active) {
             Auth::logout();
             throw ValidationException::withMessages([
                 'login' => __('auth.failed'),
@@ -76,19 +77,19 @@ class LoginController extends Controller
 
     protected function trackDevice(Request $request, $user): void
     {
-        $hash = hash('sha256', $request->userAgent() . $request->ip());
+        $hash = hash('sha256', $request->userAgent().$request->ip());
 
         $device = LoginDevice::firstOrNew([
-            'user_id'     => $user->id,
+            'user_id' => $user->id,
             'device_hash' => $hash,
         ]);
 
-        $isNew = !$device->exists;
+        $isNew = ! $device->exists;
 
         $device->fill([
-            'ip_address'    => $request->ip(),
-            'user_agent'    => $request->userAgent(),
-            'last_seen_at'  => now(),
+            'ip_address' => $request->ip(),
+            'user_agent' => $request->userAgent(),
+            'last_seen_at' => now(),
             'first_seen_at' => $device->first_seen_at ?? now(),
         ]);
 
@@ -105,15 +106,31 @@ class LoginController extends Controller
 
     protected function parseDeviceName(?string $userAgent): string
     {
-        if (!$userAgent) return 'Unknown Device';
+        if (! $userAgent) {
+            return 'Unknown Device';
+        }
 
-        if (str_contains($userAgent, 'iPhone'))       return 'iPhone';
-        if (str_contains($userAgent, 'iPad'))         return 'iPad';
-        if (str_contains($userAgent, 'Android'))      return 'Android Device';
-        if (str_contains($userAgent, 'Windows'))      return 'Windows PC';
-        if (str_contains($userAgent, 'Macintosh'))    return 'Mac';
-        if (str_contains($userAgent, 'Linux'))        return 'Linux PC';
-        if (str_contains($userAgent, 'CrOS'))         return 'Chromebook';
+        if (str_contains($userAgent, 'iPhone')) {
+            return 'iPhone';
+        }
+        if (str_contains($userAgent, 'iPad')) {
+            return 'iPad';
+        }
+        if (str_contains($userAgent, 'Android')) {
+            return 'Android Device';
+        }
+        if (str_contains($userAgent, 'Windows')) {
+            return 'Windows PC';
+        }
+        if (str_contains($userAgent, 'Macintosh')) {
+            return 'Mac';
+        }
+        if (str_contains($userAgent, 'Linux')) {
+            return 'Linux PC';
+        }
+        if (str_contains($userAgent, 'CrOS')) {
+            return 'Chromebook';
+        }
 
         return 'Unknown Device';
     }
@@ -124,6 +141,7 @@ class LoginController extends Controller
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
+
         return redirect()->route('login');
     }
 }

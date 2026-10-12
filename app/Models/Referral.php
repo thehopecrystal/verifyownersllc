@@ -14,6 +14,13 @@ class Referral extends Model
         return ['completed_at' => 'datetime', 'reward_amount' => 'decimal:2'];
     }
 
-    public function referrer(): BelongsTo { return $this->belongsTo(User::class, 'referrer_id'); }
-    public function referred(): BelongsTo { return $this->belongsTo(User::class, 'referred_id'); }
+    public function referrer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'referrer_id');
+    }
+
+    public function referred(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'referred_id');
+    }
 }

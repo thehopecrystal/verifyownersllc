@@ -30,11 +30,13 @@ class CancelStalePayments extends Command
 
         if ($count === 0) {
             $this->info("No stale pending payments found older than {$hours} hour(s).");
+
             return Command::SUCCESS;
         }
 
         if ($dryRun) {
             $this->info("[DRY RUN] Found {$count} stale pending payment(s) older than {$hours} hour(s) that would be cancelled.");
+
             return Command::SUCCESS;
         }
 

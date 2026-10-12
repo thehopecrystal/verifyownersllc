@@ -15,31 +15,32 @@ class Invoice extends Model
     protected function casts(): array
     {
         return [
-            'items'    => 'array',
+            'items' => 'array',
             'subtotal' => 'decimal:2',
-            'tax'      => 'decimal:2',
-            'total'    => 'decimal:2',
-            'due_at'   => 'date',
-            'paid_at'  => 'datetime',
+            'tax' => 'decimal:2',
+            'total' => 'decimal:2',
+            'due_at' => 'date',
+            'paid_at' => 'datetime',
         ];
     }
 
     public function getStatusColorAttribute(): string
     {
         return match ($this->status) {
-            'draft'     => 'gray',
-            'sent'      => 'blue',
-            'paid'      => 'green',
-            'overdue'   => 'red',
+            'draft' => 'gray',
+            'sent' => 'blue',
+            'paid' => 'green',
+            'overdue' => 'red',
             'cancelled' => 'gray',
-            default     => 'gray',
+            default => 'gray',
         };
     }
 
     public static function generateInvoiceNumber(): string
     {
         $count = static::whereYear('created_at', date('Y'))->count() + 1;
-        return 'INV-' . date('Y') . '-' . str_pad($count, 5, '0', STR_PAD_LEFT);
+
+        return 'INV-'.date('Y').'-'.str_pad($count, 5, '0', STR_PAD_LEFT);
     }
 
     public function user(): BelongsTo

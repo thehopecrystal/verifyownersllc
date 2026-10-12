@@ -5,11 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\Asset;
 use App\Models\AuditLog;
 use App\Models\OwnershipTransferRequest;
+use App\Models\User;
 use App\Notifications\TransferConfirmationLink;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Notifications\AnonymousNotifiable;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
@@ -66,17 +65,17 @@ class OwnershipTransferController extends Controller
         }
 
         $request->validate([
-            'new_owner_name'      => ['required', 'string', 'max:255'],
-            'new_owner_email'     => ['required', 'email', 'max:255'],
-            'new_owner_phone'     => ['required', 'string', 'max:20'],
-            'new_owner_address'   => ['nullable', 'string', 'max:500'],
-            'new_owner_id_type'   => ['nullable', 'string'],
+            'new_owner_name' => ['required', 'string', 'max:255'],
+            'new_owner_email' => ['required', 'email', 'max:255'],
+            'new_owner_phone' => ['required', 'string', 'max:20'],
+            'new_owner_address' => ['nullable', 'string', 'max:500'],
+            'new_owner_id_type' => ['nullable', 'string'],
             'new_owner_id_number' => ['nullable', 'string', 'max:100'],
-            'transfer_type'       => ['required', 'in:sale,gift,inheritance,court_order,divorce_settlement,other'],
-            'transfer_amount'     => ['nullable', 'numeric', 'min:0'],
-            'transfer_date'       => ['nullable', 'date'],
-            'transfer_reason'     => ['nullable', 'string', 'max:1000'],
-            'notes'               => ['nullable', 'string', 'max:2000'],
+            'transfer_type' => ['required', 'in:sale,gift,inheritance,court_order,divorce_settlement,other'],
+            'transfer_amount' => ['nullable', 'numeric', 'min:0'],
+            'transfer_date' => ['nullable', 'date'],
+            'transfer_reason' => ['nullable', 'string', 'max:1000'],
+            'notes' => ['nullable', 'string', 'max:2000'],
         ]);
 
         // ── Security: prevent self-transfer ──
@@ -84,26 +83,26 @@ class OwnershipTransferController extends Controller
             return back()->withErrors(['new_owner_email' => 'You cannot transfer an asset to yourself.'])->withInput();
         }
 
-        $newOwnerUser = \App\Models\User::where('email', $request->new_owner_email)->first();
+        $newOwnerUser = User::where('email', $request->new_owner_email)->first();
 
         $transfer = OwnershipTransferRequest::create([
-            'asset_id'            => $asset->id,
-            'current_owner_id'    => auth()->id(),
-            'reference'           => 'TRF-' . strtoupper(Str::random(10)),
-            'new_owner_id'        => $newOwnerUser?->id,
-            'new_owner_name'      => $request->new_owner_name,
-            'new_owner_email'     => $request->new_owner_email,
-            'new_owner_phone'     => $request->new_owner_phone,
-            'new_owner_address'   => $request->new_owner_address,
-            'new_owner_id_type'   => $request->new_owner_id_type,
+            'asset_id' => $asset->id,
+            'current_owner_id' => auth()->id(),
+            'reference' => 'TRF-'.strtoupper(Str::random(10)),
+            'new_owner_id' => $newOwnerUser?->id,
+            'new_owner_name' => $request->new_owner_name,
+            'new_owner_email' => $request->new_owner_email,
+            'new_owner_phone' => $request->new_owner_phone,
+            'new_owner_address' => $request->new_owner_address,
+            'new_owner_id_type' => $request->new_owner_id_type,
             'new_owner_id_number' => $request->new_owner_id_number,
-            'transfer_type'       => $request->transfer_type,
-            'transfer_amount'     => $request->transfer_amount,
-            'transfer_date'       => $request->transfer_date ?? now()->toDateString(),
-            'transfer_reason'     => $request->transfer_reason,
-            'notes'               => $request->notes,
-            'status'              => 'pending_confirmation',
-            'confirmation_token'  => hash_hmac('sha256', Str::random(40), config('app.key')),
+            'transfer_type' => $request->transfer_type,
+            'transfer_amount' => $request->transfer_amount,
+            'transfer_date' => $request->transfer_date ?? now()->toDateString(),
+            'transfer_reason' => $request->transfer_reason,
+            'notes' => $request->notes,
+            'status' => 'pending_confirmation',
+            'confirmation_token' => hash_hmac('sha256', Str::random(40), config('app.key')),
         ]);
 
         AuditLog::record('transfer_initiated', "Ownership transfer initiated for: {$asset->asset_number}", $transfer);
@@ -112,7 +111,8 @@ class OwnershipTransferController extends Controller
         try {
             Notification::route('mail', $transfer->new_owner_email)
                 ->notify(new TransferConfirmationLink($transfer));
-        } catch (\Exception) {}
+        } catch (\Exception) {
+        }
 
         return redirect()->route('transfers.show', $transfer)
             ->with('success', 'Transfer request submitted. A confirmation email has been sent to the new owner.');
@@ -160,10 +160,10 @@ class OwnershipTransferController extends Controller
         );
 
         $transfer->update([
-            'status'                 => 'new_owner_confirmed',
-            'new_owner_id'           => auth()->id(),
+            'status' => 'new_owner_confirmed',
+            'new_owner_id' => auth()->id(),
             'new_owner_confirmed_at' => now(),
-            'confirmation_token'     => null,
+            'confirmation_token' => null,
         ]);
 
         AuditLog::record('transfer_confirmed', "New owner confirmed transfer: {$transfer->reference}", $transfer);

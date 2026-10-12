@@ -21,12 +21,12 @@ class ProfileController extends Controller
         $user = auth()->user();
 
         $request->validate([
-            'name'     => ['required', 'string', 'max:255'],
-            'username' => ['nullable', 'string', 'min:3', 'max:30', 'regex:/^[a-z0-9_]+$/', 'unique:users,username,' . $user->id],
-            'phone'    => ['nullable', 'string', 'max:20'],
-            'address'  => ['nullable', 'string', 'max:500'],
-            'state'    => ['nullable', 'string', 'max:100'],
-            'avatar'   => ['nullable', 'image', 'max:2048', 'mimes:jpg,jpeg,png,gif,webp'],
+            'name' => ['required', 'string', 'max:255'],
+            'username' => ['nullable', 'string', 'min:3', 'max:30', 'regex:/^[a-z0-9_]+$/', 'unique:users,username,'.$user->id],
+            'phone' => ['nullable', 'string', 'max:20'],
+            'address' => ['nullable', 'string', 'max:500'],
+            'state' => ['nullable', 'string', 'max:100'],
+            'avatar' => ['nullable', 'image', 'max:2048', 'mimes:jpg,jpeg,png,gif,webp'],
         ]);
 
         $data = $request->only(['name', 'username', 'phone', 'address', 'state']);
@@ -49,7 +49,9 @@ class ProfileController extends Controller
 
         $request->validate([
             'current_password' => ['required', function ($attr, $val, $fail) use ($user) {
-                if (!Hash::check($val, $user->password)) $fail('Current password is incorrect.');
+                if (! Hash::check($val, $user->password)) {
+                    $fail('Current password is incorrect.');
+                }
             }],
             'password' => ['required', 'min:8', 'confirmed'],
         ]);
@@ -64,13 +66,15 @@ class ProfileController extends Controller
     public function devices(): View
     {
         $devices = auth()->user()->loginDevices()->latest('last_seen_at')->get();
+
         return view('profile.devices', compact('devices'));
     }
 
     public function trustDevice(LoginDevice $device): RedirectResponse
     {
         abort_unless($device->user_id === auth()->id(), 403);
-        $device->update(['is_trusted' => !$device->is_trusted]);
+        $device->update(['is_trusted' => ! $device->is_trusted]);
+
         return back()->with('success', $device->is_trusted ? 'Device marked as trusted.' : 'Device trust removed.');
     }
 
@@ -78,6 +82,7 @@ class ProfileController extends Controller
     {
         abort_unless($device->user_id === auth()->id(), 403);
         $device->delete();
+
         return back()->with('success', 'Device removed.');
     }
 }

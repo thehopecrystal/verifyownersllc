@@ -24,14 +24,15 @@ class NotificationBroadcastController extends Controller
             ->get()
             ->map(function ($n) {
                 $data = json_decode($n->data, true);
+
                 return (object) [
-                    'id'         => $n->id,
-                    'title'      => $data['title'] ?? '—',
-                    'message'    => $data['message'] ?? '',
-                    'type'       => $data['type'] ?? 'info',
-                    'sent_by'    => $data['sent_by'] ?? 'Admin',
+                    'id' => $n->id,
+                    'title' => $data['title'] ?? '—',
+                    'message' => $data['message'] ?? '',
+                    'type' => $data['type'] ?? 'info',
+                    'sent_by' => $data['sent_by'] ?? 'Admin',
                     'notifiable' => $n->notifiable_type === 'App\Models\User' ? 'User #'.$n->notifiable_id : 'All',
-                    'read_at'    => $n->read_at,
+                    'read_at' => $n->read_at,
                     'created_at' => $n->created_at,
                 ];
             });
@@ -42,30 +43,30 @@ class NotificationBroadcastController extends Controller
     public function send(Request $request): RedirectResponse
     {
         $request->validate([
-            'title'   => ['required', 'string', 'max:120'],
+            'title' => ['required', 'string', 'max:120'],
             'message' => ['required', 'string', 'max:1000'],
-            'type'    => ['required', 'in:info,success,warning,alert'],
-            'target'  => ['required', 'in:all,specific,role,verified'],
-            'email'   => ['required_if:target,specific', 'nullable', 'email', 'exists:users,email'],
-            'role'    => ['required_if:target,role', 'nullable', 'exists:roles,slug'],
-            'url'     => ['nullable', 'url', 'starts_with:https://,http://', 'max:255'],
+            'type' => ['required', 'in:info,success,warning,alert'],
+            'target' => ['required', 'in:all,specific,role,verified'],
+            'email' => ['required_if:target,specific', 'nullable', 'email', 'exists:users,email'],
+            'role' => ['required_if:target,role', 'nullable', 'exists:roles,slug'],
+            'url' => ['nullable', 'url', 'starts_with:https://,http://', 'max:255'],
         ]);
 
-        $sender  = auth()->user()->name;
-        $notif   = new AdminBroadcastNotification(
-            title:   strip_tags($request->title),
+        $sender = auth()->user()->name;
+        $notif = new AdminBroadcastNotification(
+            title: strip_tags($request->title),
             message: strip_tags($request->message),
-            type:    $request->type,
-            url:     $request->url ?: null,
-            sentBy:  $sender,
+            type: $request->type,
+            url: $request->url ?: null,
+            sentBy: $sender,
         );
 
         $recipients = match ($request->target) {
-            'all'      => User::where('is_active', true)->get(),
+            'all' => User::where('is_active', true)->get(),
             'verified' => User::where('kyc_status', 'verified')->get(),
             'specific' => User::where('email', $request->email)->get(),
-            'role'     => User::whereHas('roles', fn($q) => $q->where('slug', $request->role))->get(),
-            default    => collect(),
+            'role' => User::whereHas('roles', fn ($q) => $q->where('slug', $request->role))->get(),
+            default => collect(),
         };
 
         // Notify in chunks to avoid memory issues on large user bases

@@ -21,11 +21,11 @@ class AssetController extends Controller
             $search = $request->search;
             $query->where(function ($q) use ($search) {
                 $q->where('title', 'like', "%{$search}%")
-                  ->orWhere('asset_number', 'like', "%{$search}%")
-                  ->orWhereHas('owner', function ($u) use ($search) {
-                      $u->where('name', 'like', "%{$search}%")
-                        ->orWhere('email', 'like', "%{$search}%");
-                  });
+                    ->orWhere('asset_number', 'like', "%{$search}%")
+                    ->orWhereHas('owner', function ($u) use ($search) {
+                        $u->where('name', 'like', "%{$search}%")
+                            ->orWhere('email', 'like', "%{$search}%");
+                    });
             });
         }
 
@@ -47,7 +47,7 @@ class AssetController extends Controller
         if (
             $asset->owner &&
             $asset->owner->isSuperAdmin() &&
-            !auth()->user()->isSuperAdmin()
+            ! auth()->user()->isSuperAdmin()
         ) {
             abort(403, 'You do not have permission to modify assets owned by super admins.');
         }
@@ -68,6 +68,7 @@ class AssetController extends Controller
     {
         $asset->load('owner');
         $this->authorizeEdit($asset);
+
         return view('admin.assets.edit', compact('asset'));
     }
 
@@ -77,18 +78,18 @@ class AssetController extends Controller
         $this->authorizeEdit($asset);
 
         $validated = $request->validate([
-            'title'              => ['required', 'string', 'max:255'],
-            'description'        => ['nullable', 'string'],
-            'status'             => ['required', 'in:draft,pending,in_review,approved,rejected'],
-            'estimated_value'    => ['nullable', 'numeric', 'min:0'],
-            'location_address'   => ['nullable', 'string', 'max:500'],
-            'state'              => ['nullable', 'string', 'max:100'],
-            'lga'                => ['nullable', 'string', 'max:100'],
-            'rejection_reason'   => ['nullable', 'string'],
+            'title' => ['required', 'string', 'max:255'],
+            'description' => ['nullable', 'string'],
+            'status' => ['required', 'in:draft,pending,in_review,approved,rejected'],
+            'estimated_value' => ['nullable', 'numeric', 'min:0'],
+            'location_address' => ['nullable', 'string', 'max:500'],
+            'state' => ['nullable', 'string', 'max:100'],
+            'lga' => ['nullable', 'string', 'max:100'],
+            'rejection_reason' => ['nullable', 'string'],
             'verification_score' => ['nullable', 'integer', 'min:0', 'max:100'],
         ]);
 
-        if ($validated['status'] === 'approved' && !$asset->approved_at) {
+        if ($validated['status'] === 'approved' && ! $asset->approved_at) {
             $validated['approved_at'] = now();
             $validated['approved_by'] = auth()->id();
         } elseif ($validated['status'] !== 'approved') {
@@ -107,7 +108,7 @@ class AssetController extends Controller
     public function destroy(Asset $asset): RedirectResponse
     {
         $assetNumber = $asset->asset_number;
-        $title       = $asset->title;
+        $title = $asset->title;
 
         $asset->delete();
 
@@ -121,7 +122,7 @@ class AssetController extends Controller
     {
         $request->validate([
             'new_owner_email' => ['required', 'email', 'exists:users,email'],
-            'reason'          => ['required', 'string', 'max:500'],
+            'reason' => ['required', 'string', 'max:500'],
         ]);
 
         $newOwner = User::where('email', $request->new_owner_email)->firstOrFail();
@@ -133,12 +134,12 @@ class AssetController extends Controller
         $previousOwnerId = $asset->user_id;
 
         OwnershipHistory::create([
-            'asset_id'      => $asset->id,
-            'from_user_id'  => $previousOwnerId,
-            'to_user_id'    => $newOwner->id,
+            'asset_id' => $asset->id,
+            'from_user_id' => $previousOwnerId,
+            'to_user_id' => $newOwner->id,
             'transfer_type' => 'admin',
             'transfer_date' => now(),
-            'notes'         => "Admin transfer: {$request->reason}",
+            'notes' => "Admin transfer: {$request->reason}",
         ]);
 
         $asset->update(['user_id' => $newOwner->id]);

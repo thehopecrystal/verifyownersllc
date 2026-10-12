@@ -26,13 +26,33 @@ class Certificate extends Model
 
     public function isValid(): bool
     {
-        if ($this->is_revoked) return false;
-        if ($this->expires_at && $this->expires_at->isPast()) return false;
+        if ($this->is_revoked) {
+            return false;
+        }
+        if ($this->expires_at && $this->expires_at->isPast()) {
+            return false;
+        }
+
         return true;
     }
 
-    public function asset(): BelongsTo { return $this->belongsTo(Asset::class); }
-    public function user(): BelongsTo { return $this->belongsTo(User::class); }
-    public function issuedBy(): BelongsTo { return $this->belongsTo(User::class, 'issued_by'); }
-    public function revokedBy(): BelongsTo { return $this->belongsTo(User::class, 'revoked_by'); }
+    public function asset(): BelongsTo
+    {
+        return $this->belongsTo(Asset::class);
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function issuedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'issued_by');
+    }
+
+    public function revokedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'revoked_by');
+    }
 }

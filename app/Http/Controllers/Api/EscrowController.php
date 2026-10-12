@@ -30,22 +30,22 @@ class EscrowController extends Controller
         return response()->json([
             'data' => [
                 'transfer' => [
-                    'id'          => $transfer->id,
-                    'reference'   => $transfer->reference,
-                    'status'      => $transfer->status,
-                    'amount'      => $transfer->transfer_amount !== null ? (float) $transfer->transfer_amount : null,
-                    'currency'    => $transfer->transfer_currency ?? 'NGN',
+                    'id' => $transfer->id,
+                    'reference' => $transfer->reference,
+                    'status' => $transfer->status,
+                    'amount' => $transfer->transfer_amount !== null ? (float) $transfer->transfer_amount : null,
+                    'currency' => $transfer->transfer_currency ?? 'NGN',
                 ],
                 'escrow' => $escrow ? [
-                    'id'               => $escrow->id,
-                    'status'           => $escrow->status,
-                    'amount'           => (float) $escrow->amount,
-                    'currency'         => $escrow->currency,
+                    'id' => $escrow->id,
+                    'status' => $escrow->status,
+                    'amount' => (float) $escrow->amount,
+                    'currency' => $escrow->currency,
                     'payment_reference' => $escrow->payment_reference,
-                    'funded_at'        => $escrow->funded_at?->toISOString(),
-                    'released_at'      => $escrow->released_at?->toISOString(),
-                    'refunded_at'      => $escrow->refunded_at?->toISOString(),
-                    'dispute_reason'   => $escrow->dispute_reason,
+                    'funded_at' => $escrow->funded_at?->toISOString(),
+                    'released_at' => $escrow->released_at?->toISOString(),
+                    'refunded_at' => $escrow->refunded_at?->toISOString(),
+                    'dispute_reason' => $escrow->dispute_reason,
                 ] : null,
             ],
         ]);
@@ -76,28 +76,28 @@ class EscrowController extends Controller
                 return [null, null];
             }
 
-            $amount    = $transfer->transfer_amount;
-            $reference = 'VO-ESC-' . strtoupper(Str::random(10));
+            $amount = $transfer->transfer_amount;
+            $reference = 'VO-ESC-'.strtoupper(Str::random(10));
 
             $payment = Payment::create([
-                'user_id'      => $user->id,
+                'user_id' => $user->id,
                 'payable_type' => EscrowTransaction::class,
-                'reference'    => $reference,
-                'amount'       => $amount,
-                'currency'     => $transfer->transfer_currency ?? 'NGN',
-                'status'       => 'pending',
-                'gateway'      => 'paystack',
-                'description'  => "Escrow funding for transfer #{$transfer->reference}",
+                'reference' => $reference,
+                'amount' => $amount,
+                'currency' => $transfer->transfer_currency ?? 'NGN',
+                'status' => 'pending',
+                'gateway' => 'paystack',
+                'description' => "Escrow funding for transfer #{$transfer->reference}",
             ]);
 
             $escrow = EscrowTransaction::create([
                 'transfer_request_id' => $transfer->id,
-                'payer_id'            => $user->id,
-                'payee_id'            => $transfer->current_owner_id,
-                'amount'              => $amount,
-                'currency'            => $transfer->transfer_currency ?? 'NGN',
-                'status'              => 'pending',
-                'payment_reference'   => $reference,
+                'payer_id' => $user->id,
+                'payee_id' => $transfer->current_owner_id,
+                'amount' => $amount,
+                'currency' => $transfer->transfer_currency ?? 'NGN',
+                'status' => 'pending',
+                'payment_reference' => $reference,
             ]);
 
             $payment->update(['payable_id' => $escrow->id]);
@@ -110,31 +110,32 @@ class EscrowController extends Controller
         }
 
         $response = Http::withToken(config('services.paystack.secret'))
-            ->post(config('services.paystack.url') . '/transaction/initialize', [
-                'email'        => $user->email,
-                'amount'       => (int) ((float) $transfer->transfer_amount * 100),
-                'reference'    => $reference,
+            ->post(config('services.paystack.url').'/transaction/initialize', [
+                'email' => $user->email,
+                'amount' => (int) ((float) $transfer->transfer_amount * 100),
+                'reference' => $reference,
                 'callback_url' => route('escrow.fund.callback', $transfer),
-                'metadata'     => [
-                    'user_id'     => $user->id,
-                    'type'        => 'escrow_funding',
-                    'source'      => 'api',
+                'metadata' => [
+                    'user_id' => $user->id,
+                    'type' => 'escrow_funding',
+                    'source' => 'api',
                     'transfer_id' => $transfer->id,
-                    'escrow_id'   => $escrow->id,
+                    'escrow_id' => $escrow->id,
                 ],
             ]);
 
-        if (!$response->successful() || !$response->json('status')) {
+        if (! $response->successful() || ! $response->json('status')) {
             Log::error('API escrow funding Paystack init failed', ['error' => $response->json(), 'user_id' => $user->id]);
+
             return response()->json(['message' => 'Could not connect to payment gateway. Please try again.'], 502);
         }
 
         return response()->json([
-            'message'           => 'Escrow funding initialized. Complete the payment at the authorization URL.',
-            'reference'         => $reference,
+            'message' => 'Escrow funding initialized. Complete the payment at the authorization URL.',
+            'reference' => $reference,
             'authorization_url' => $response->json('data.authorization_url'),
-            'access_code'       => $response->json('data.access_code'),
-            'amount'            => (float) $transfer->transfer_amount,
+            'access_code' => $response->json('data.access_code'),
+            'amount' => (float) $transfer->transfer_amount,
         ], 201);
     }
 
@@ -151,7 +152,7 @@ class EscrowController extends Controller
                 ->lockForUpdate()
                 ->first();
 
-            if (!$escrow) {
+            if (! $escrow) {
                 return ['error' => 'No funded escrow transaction found, or funds have already been released.'];
             }
 
@@ -166,14 +167,14 @@ class EscrowController extends Controller
             $newBalance = (float) User::where('id', $escrow->payee_id)->value('wallet_balance');
 
             WalletTransaction::create([
-                'user_id'              => $escrow->payee_id,
-                'type'                 => 'credit',
-                'amount'               => $escrow->amount,
-                'balance_after'        => $newBalance,
-                'description'          => "Escrow release for transfer #{$transfer->reference}",
-                'reference'            => 'ESC-REL-' . strtoupper(Str::random(8)),
+                'user_id' => $escrow->payee_id,
+                'type' => 'credit',
+                'amount' => $escrow->amount,
+                'balance_after' => $newBalance,
+                'description' => "Escrow release for transfer #{$transfer->reference}",
+                'reference' => 'ESC-REL-'.strtoupper(Str::random(8)),
                 'transactionable_type' => EscrowTransaction::class,
-                'transactionable_id'   => $escrow->id,
+                'transactionable_id' => $escrow->id,
             ]);
 
             $transfer->update(['status' => 'completed', 'completed_at' => now()]);
@@ -203,12 +204,12 @@ class EscrowController extends Controller
             ->where('status', 'funded')
             ->first();
 
-        if (!$escrow) {
+        if (! $escrow) {
             return response()->json(['message' => 'No active escrow to dispute.'], 404);
         }
 
         $escrow->update([
-            'status'         => 'disputed',
+            'status' => 'disputed',
             'dispute_reason' => $validated['reason'],
         ]);
 

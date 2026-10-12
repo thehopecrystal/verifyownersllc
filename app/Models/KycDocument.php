@@ -22,10 +22,10 @@ class KycDocument extends Model
     public function getStatusColorAttribute(): string
     {
         return match ($this->status) {
-            'pending'  => 'yellow',
+            'pending' => 'yellow',
             'approved' => 'green',
             'rejected' => 'red',
-            default    => 'gray',
+            default => 'gray',
         };
     }
 

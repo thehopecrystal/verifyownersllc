@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
+use App\Models\EscrowTransaction;
+use App\Models\OwnershipTransferRequest;
 use App\Models\Referral;
 use App\Models\SubscriptionPlan;
 use App\Models\User;
@@ -220,6 +222,71 @@ class AuthController extends Controller
     public function me(Request $request): JsonResponse
     {
         return response()->json($this->formatUser($request->user(), detailed: true));
+    }
+
+    /**
+     * Delete the authenticated user's account.
+     *
+     * The deletion is a soft delete (admins can restore the account) and is
+     * protected by requiring the current password. Accounts with an open
+     * ownership transfer or escrow payment cannot be deleted — counterparties
+     * must be protected. The current token is blacklisted on success, and the
+     * soft-deleted user can no longer authenticate with any token.
+     */
+    public function deleteAccount(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        $request->validate(['password' => ['required', 'string']]);
+
+        if (! Hash::check($request->password, $user->password)) {
+            throw ValidationException::withMessages([
+                'password' => ['The password you entered is incorrect.'],
+            ]);
+        }
+
+        // Admin accounts are managed through the admin panel, not the API
+        if ($user->isAdmin()) {
+            return response()->json([
+                'message' => 'Admin accounts cannot be deleted from the API.',
+            ], 403);
+        }
+
+        // Protect counterparties: no deletion while a transfer or escrow is open
+        $openTransfer = OwnershipTransferRequest::whereIn('status', ['draft', 'pending_confirmation', 'new_owner_confirmed', 'in_review'])
+            ->where(function ($query) use ($user) {
+                $query->where('current_owner_id', $user->id)
+                    ->orWhere('new_owner_id', $user->id)
+                    ->orWhere('new_owner_email', $user->email);
+            })
+            ->exists();
+
+        $openEscrow = EscrowTransaction::whereIn('status', ['pending', 'funded', 'held', 'disputed'])
+            ->where(function ($query) use ($user) {
+                $query->where('payer_id', $user->id)->orWhere('payee_id', $user->id);
+            })
+            ->exists();
+
+        if ($openTransfer || $openEscrow) {
+            return response()->json([
+                'message' => 'Your account cannot be deleted while an ownership transfer or escrow payment is still open. Cancel or resolve it first.',
+            ], 409);
+        }
+
+        $user->delete(); // soft delete — restorable by admins
+
+        AuditLog::record('account_deleted_api', 'User deleted their account via API', $user);
+
+        try {
+            // Blacklist the token that performed the deletion
+            JWTAuth::parseToken()->invalidate();
+        } catch (JWTException) {
+            // Token already missing/invalid — nothing more to do
+        }
+
+        return response()->json([
+            'message' => 'Your account has been deleted. You will no longer be able to sign in.',
+        ]);
     }
 
     /**

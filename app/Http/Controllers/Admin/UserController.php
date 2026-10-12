@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Support\Facades\DB;
 use App\Models\AuditLog;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -25,9 +24,9 @@ class UserController extends Controller
         if ($request->filled('search')) {
             $query->where(function ($q) use ($request) {
                 $q->where('name', 'like', "%{$request->search}%")
-                  ->orWhere('username', 'like', "%{$request->search}%")
-                  ->orWhere('email', 'like', "%{$request->search}%")
-                  ->orWhere('phone', 'like', "%{$request->search}%");
+                    ->orWhere('username', 'like', "%{$request->search}%")
+                    ->orWhere('email', 'like', "%{$request->search}%")
+                    ->orWhere('phone', 'like', "%{$request->search}%");
             });
         }
 
@@ -40,6 +39,7 @@ class UserController extends Controller
     public function show(User $user): View
     {
         $user->load(['assets', 'verificationRequests', 'transferRequests']);
+
         return view('admin.users.show', compact('user'));
     }
 
@@ -49,7 +49,7 @@ class UserController extends Controller
             return back()->with('error', 'You cannot deactivate your own account.');
         }
 
-        \DB::table('users')->where('id', $user->id)->update(['is_active' => !$user->is_active]);
+        \DB::table('users')->where('id', $user->id)->update(['is_active' => ! $user->is_active]);
         $user->refresh();
         $status = $user->is_active ? 'activated' : 'suspended';
 
@@ -66,7 +66,7 @@ class UserController extends Controller
 
         $request->validate(['role' => ['required', 'in:super_admin,admin,user']]);
 
-        if ($request->role === 'super_admin' && !auth()->user()->isSuperAdmin()) {
+        if ($request->role === 'super_admin' && ! auth()->user()->isSuperAdmin()) {
             return back()->with('error', 'Only super admins can assign super admin roles.');
         }
 
@@ -81,6 +81,7 @@ class UserController extends Controller
     {
         \DB::table('users')->where('id', $user->id)->update(['kyc_status' => 'verified', 'kyc_verified_at' => now()]);
         AuditLog::record('kyc_approved', "KYC approved for user {$user->email}");
+
         return back()->with('success', 'KYC verification approved.');
     }
 
@@ -91,12 +92,12 @@ class UserController extends Controller
         }
 
         // Only super admins can delete other admins
-        if (in_array($user->role, ['admin', 'super_admin']) && !auth()->user()->isSuperAdmin()) {
+        if (in_array($user->role, ['admin', 'super_admin']) && ! auth()->user()->isSuperAdmin()) {
             return back()->with('error', 'Only super admins can delete admin accounts.');
         }
 
         $email = $user->email;
-        $name  = $user->name;
+        $name = $user->name;
 
         $user->delete(); // soft delete — preserves audit trail and asset records
 

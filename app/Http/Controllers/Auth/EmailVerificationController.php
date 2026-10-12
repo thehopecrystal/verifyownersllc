@@ -16,6 +16,7 @@ class EmailVerificationController extends Controller
         if (auth()->user()->hasVerifiedEmail()) {
             return redirect()->route('dashboard');
         }
+
         return view('auth.verify-email');
     }
 
@@ -38,6 +39,7 @@ class EmailVerificationController extends Controller
             return redirect()->route('dashboard');
         }
         $request->user()->sendEmailVerificationNotification();
+
         return back()->with('success', 'Verification link sent! Please check your email.');
     }
 }

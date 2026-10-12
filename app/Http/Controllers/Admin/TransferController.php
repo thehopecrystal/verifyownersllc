@@ -11,7 +11,9 @@ use App\Notifications\TransferCompleted;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class TransferController extends Controller
@@ -26,8 +28,8 @@ class TransferController extends Controller
         if ($request->filled('search')) {
             $query->where(function ($q) use ($request) {
                 $q->where('reference', 'like', "%{$request->search}%")
-                  ->orWhere('new_owner_email', 'like', "%{$request->search}%")
-                  ->orWhere('new_owner_name', 'like', "%{$request->search}%");
+                    ->orWhere('new_owner_email', 'like', "%{$request->search}%")
+                    ->orWhere('new_owner_name', 'like', "%{$request->search}%");
             });
         }
 
@@ -39,6 +41,7 @@ class TransferController extends Controller
     public function show(OwnershipTransferRequest $transfer): View
     {
         $transfer->load(['asset.owner', 'currentOwner', 'newOwner', 'reviewer']);
+
         return view('admin.transfers.show', compact('transfer'));
     }
 
@@ -50,20 +53,20 @@ class TransferController extends Controller
             // Determine new owner: find or create user
             $newOwner = User::where('email', $transfer->new_owner_email)->first();
 
-            if (!$newOwner) {
+            if (! $newOwner) {
                 $newOwner = User::create([
-                    'name'     => $transfer->new_owner_name,
-                    'email'    => $transfer->new_owner_email,
-                    'phone'    => $transfer->new_owner_phone,
-                    'password' => \Illuminate\Support\Facades\Hash::make(\Illuminate\Support\Str::random(32)),
+                    'name' => $transfer->new_owner_name,
+                    'email' => $transfer->new_owner_email,
+                    'phone' => $transfer->new_owner_phone,
+                    'password' => Hash::make(Str::random(32)),
                 ]);
                 // Send password-setup email so new owner can access their account
                 Password::sendResetLink(['email' => $newOwner->email]);
                 AuditLog::record('user_created_on_transfer', "Account created for new owner {$newOwner->email} during transfer approval");
             }
 
-            $asset       = $transfer->asset;
-            $oldOwnerId  = $asset->user_id;
+            $asset = $transfer->asset;
+            $oldOwnerId = $asset->user_id;
 
             // Prevent transferring to the current owner (data integrity guard)
             if ($newOwner->id === $oldOwnerId) {
@@ -73,29 +76,35 @@ class TransferController extends Controller
             $asset->update(['user_id' => $newOwner->id]);
 
             $transfer->update([
-                'status'       => 'completed',
+                'status' => 'completed',
                 'new_owner_id' => $newOwner->id,
-                'reviewed_by'  => auth()->id(),
-                'reviewed_at'  => now(),
+                'reviewed_by' => auth()->id(),
+                'reviewed_at' => now(),
                 'completed_at' => now(),
             ]);
 
             OwnershipHistory::create([
-                'asset_id'            => $asset->id,
-                'from_user_id'        => $oldOwnerId,
-                'to_user_id'          => $newOwner->id,
+                'asset_id' => $asset->id,
+                'from_user_id' => $oldOwnerId,
+                'to_user_id' => $newOwner->id,
                 'transfer_request_id' => $transfer->id,
-                'transfer_type'       => $transfer->transfer_type,
-                'transfer_date'       => $transfer->transfer_date ?? now()->toDateString(),
-                'transfer_amount'     => $transfer->transfer_amount,
+                'transfer_type' => $transfer->transfer_type,
+                'transfer_date' => $transfer->transfer_date ?? now()->toDateString(),
+                'transfer_amount' => $transfer->transfer_amount,
             ]);
 
             AuditLog::record('transfer_approved', "Transfer {$transfer->reference} approved and completed", $transfer);
 
             // Notify both parties
             $fresh = $transfer->fresh();
-            try { $newOwner->notify(new TransferCompleted($fresh)); } catch (\Exception) {}
-            try { User::find($oldOwnerId)?->notify(new TransferCompleted($fresh)); } catch (\Exception) {}
+            try {
+                $newOwner->notify(new TransferCompleted($fresh));
+            } catch (\Exception) {
+            }
+            try {
+                User::find($oldOwnerId)?->notify(new TransferCompleted($fresh));
+            } catch (\Exception) {
+            }
         });
 
         return back()->with('success', 'Ownership transfer approved and completed.');

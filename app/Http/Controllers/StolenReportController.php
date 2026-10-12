@@ -19,20 +19,20 @@ class StolenReportController extends Controller
         }
 
         $request->validate([
-            'description'         => ['required', 'string', 'min:20', 'max:1000'],
-            'date_stolen'         => ['required', 'date', 'before_or_equal:today'],
-            'last_seen_location'  => ['nullable', 'string', 'max:255'],
-            'police_report_number'=> ['nullable', 'string', 'max:100'],
+            'description' => ['required', 'string', 'min:20', 'max:1000'],
+            'date_stolen' => ['required', 'date', 'before_or_equal:today'],
+            'last_seen_location' => ['nullable', 'string', 'max:255'],
+            'police_report_number' => ['nullable', 'string', 'max:100'],
         ]);
 
         StolenReport::create([
-            'asset_id'             => $asset->id,
-            'reported_by'          => auth()->id(),
-            'description'          => $request->description,
-            'date_stolen'          => $request->date_stolen,
-            'last_seen_location'   => $request->last_seen_location,
+            'asset_id' => $asset->id,
+            'reported_by' => auth()->id(),
+            'description' => $request->description,
+            'date_stolen' => $request->date_stolen,
+            'last_seen_location' => $request->last_seen_location,
             'police_report_number' => $request->police_report_number,
-            'status'               => 'active',
+            'status' => 'active',
         ]);
 
         // Flag the specific detail record
@@ -54,7 +54,7 @@ class StolenReportController extends Controller
 
         $report = $asset->stolenReports()->where('status', 'active')->first();
 
-        if (!$report) {
+        if (! $report) {
             return back()->with('error', 'No active stolen report found for this asset.');
         }
 

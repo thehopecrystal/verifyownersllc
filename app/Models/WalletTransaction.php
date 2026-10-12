@@ -18,6 +18,13 @@ class WalletTransaction extends Model
         return ['amount' => 'decimal:2', 'balance_after' => 'decimal:2'];
     }
 
-    public function user(): BelongsTo { return $this->belongsTo(User::class); }
-    public function transactionable(): MorphTo { return $this->morphTo(); }
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function transactionable(): MorphTo
+    {
+        return $this->morphTo();
+    }
 }

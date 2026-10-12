@@ -17,10 +17,10 @@ class ReferralController extends Controller
             ->paginate(15);
 
         $stats = [
-            'total'     => Referral::where('referrer_id', $user->id)->count(),
+            'total' => Referral::where('referrer_id', $user->id)->count(),
             'completed' => Referral::where('referrer_id', $user->id)->where('status', 'completed')->count(),
-            'pending'   => Referral::where('referrer_id', $user->id)->where('status', 'pending')->count(),
-            'rewards'   => Referral::where('referrer_id', $user->id)->where('status', 'completed')->sum('reward_amount'),
+            'pending' => Referral::where('referrer_id', $user->id)->where('status', 'pending')->count(),
+            'rewards' => Referral::where('referrer_id', $user->id)->where('status', 'completed')->sum('reward_amount'),
         ];
 
         $referralLink = route('register', ['ref' => $user->referral_code]);

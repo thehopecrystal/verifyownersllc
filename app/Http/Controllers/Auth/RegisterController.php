@@ -29,10 +29,19 @@ class RegisterController extends Controller
      */
     private function resolveActiveGateway(): ?string
     {
-        if (Setting::get('paystack_enabled'))    return 'paystack';
-        if (Setting::get('flutterwave_enabled')) return 'flutterwave';
-        if (Setting::get('stripe_enabled'))      return 'stripe';
-        if (Setting::get('bank_transfer_enabled')) return 'bank_transfer';
+        if (Setting::get('paystack_enabled')) {
+            return 'paystack';
+        }
+        if (Setting::get('flutterwave_enabled')) {
+            return 'flutterwave';
+        }
+        if (Setting::get('stripe_enabled')) {
+            return 'stripe';
+        }
+        if (Setting::get('bank_transfer_enabled')) {
+            return 'bank_transfer';
+        }
+
         return null;
     }
 
@@ -43,9 +52,9 @@ class RegisterController extends Controller
             ? User::where('referral_code', $referralCode)->first()
             : null;
 
-        $plans          = SubscriptionPlan::where('is_active', true)->orderBy('sort_order')->get();
+        $plans = SubscriptionPlan::where('is_active', true)->orderBy('sort_order')->get();
         $selectedPlanId = $request->query('plan');
-        $captcha        = new CaptchaService();
+        $captcha = new CaptchaService;
         $paymentEnabled = $this->resolveActiveGateway() !== null;
 
         return view('auth.register', compact('referralCode', 'referrer', 'plans', 'selectedPlanId', 'captcha', 'paymentEnabled'));
@@ -54,19 +63,19 @@ class RegisterController extends Controller
     public function register(Request $request): RedirectResponse
     {
         $request->validate([
-            'name'          => ['required', 'string', 'max:255'],
-            'username'      => ['required', 'string', 'min:3', 'max:30', 'unique:users,username', 'regex:/^[a-z0-9_]+$/'],
-            'email'         => ['required', 'string', 'email', 'max:255', 'unique:users'],
-            'phone'         => ['required', 'string', 'max:20', 'regex:/^[\+]?[\d\s\-\(\)]{7,20}$/'],
-            'password'      => ['required', 'string', 'min:8', 'confirmed'],
-            'terms'         => ['required', 'accepted'],
+            'name' => ['required', 'string', 'max:255'],
+            'username' => ['required', 'string', 'min:3', 'max:30', 'unique:users,username', 'regex:/^[a-z0-9_]+$/'],
+            'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
+            'phone' => ['required', 'string', 'max:20', 'regex:/^[\+]?[\d\s\-\(\)]{7,20}$/'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'terms' => ['required', 'accepted'],
             'referral_code' => ['nullable', 'string', 'exists:users,referral_code'],
-            'plan_id'       => ['nullable', 'integer', 'exists:subscription_plans,id'],
+            'plan_id' => ['nullable', 'integer', 'exists:subscription_plans,id'],
         ]);
 
         // Verify captcha if enabled
-        $captcha = new CaptchaService();
-        if ($captcha->isEnabled() && !$captcha->verify($request)) {
+        $captcha = new CaptchaService;
+        if ($captcha->isEnabled() && ! $captcha->verify($request)) {
             return back()
                 ->withErrors(['captcha' => 'Captcha verification failed. Please try again.'])
                 ->withInput($request->except('password', 'password_confirmation'));
@@ -81,10 +90,10 @@ class RegisterController extends Controller
         }
 
         $user = new User([
-            'name'     => $request->name,
+            'name' => $request->name,
             'username' => $request->username,
-            'email'    => $request->email,
-            'phone'    => $request->phone,
+            'email' => $request->email,
+            'phone' => $request->phone,
             'password' => $request->password,
         ]);
         $user->referred_by = $referrer?->id;
@@ -95,17 +104,20 @@ class RegisterController extends Controller
             Referral::create([
                 'referrer_id' => $referrer->id,
                 'referred_id' => $user->id,
-                'code'        => $request->referral_code,
-                'status'      => 'pending',
+                'code' => $request->referral_code,
+                'status' => 'pending',
             ]);
             $referrer->increment('referral_count');
         }
 
         event(new Registered($user));
         Auth::login($user);
-        AuditLog::record('register', 'New user registered' . ($referrer ? " via referral from {$referrer->name}" : ''));
+        AuditLog::record('register', 'New user registered'.($referrer ? " via referral from {$referrer->name}" : ''));
 
-        try { $user->notify(new WelcomeNotification()); } catch (\Exception) {}
+        try {
+            $user->notify(new WelcomeNotification);
+        } catch (\Exception) {
+        }
 
         // Resolve chosen plan
         $plan = $request->filled('plan_id')
@@ -113,7 +125,7 @@ class RegisterController extends Controller
             : null;
 
         // Default to the lowest-priced free plan if none selected
-        if (!$plan) {
+        if (! $plan) {
             $plan = SubscriptionPlan::where('is_active', true)
                 ->where('price', 0)
                 ->orderBy('sort_order')
@@ -124,7 +136,7 @@ class RegisterController extends Controller
         $gateway = $this->resolveActiveGateway();
 
         // If a paid plan was selected but no payment gateway is enabled, fall back to free plan
-        if ($plan && (float) $plan->price > 0 && !$gateway) {
+        if ($plan && (float) $plan->price > 0 && ! $gateway) {
             $plan = SubscriptionPlan::where('is_active', true)
                 ->where('price', 0)
                 ->orderBy('sort_order')
@@ -134,45 +146,46 @@ class RegisterController extends Controller
         // Free plan — activate immediately
         if ($plan && (float) $plan->price === 0.0) {
             UserSubscription::create([
-                'user_id'   => $user->id,
-                'plan_id'   => $plan->id,
-                'status'    => 'active',
+                'user_id' => $user->id,
+                'plan_id' => $plan->id,
+                'status' => 'active',
                 'starts_at' => now(),
-                'ends_at'   => now()->addDays($plan->duration_days),
+                'ends_at' => now()->addDays($plan->duration_days),
             ]);
+
             return redirect()->route('verification.notice');
         }
 
         // Paid plan — create pending subscription and route through the active gateway
         if ($plan && (float) $plan->price > 0 && $gateway) {
             $subscription = UserSubscription::create([
-                'user_id'   => $user->id,
-                'plan_id'   => $plan->id,
-                'status'    => 'pending',
+                'user_id' => $user->id,
+                'plan_id' => $plan->id,
+                'status' => 'pending',
                 'starts_at' => null,
-                'ends_at'   => null,
+                'ends_at' => null,
             ]);
 
-            $reference = 'VO-SUB-' . strtoupper(Str::random(10));
+            $reference = 'VO-SUB-'.strtoupper(Str::random(10));
 
             Payment::create([
-                'user_id'      => $user->id,
-                'reference'    => $reference,
-                'amount'       => $plan->price,
-                'currency'     => 'NGN',
-                'status'       => 'pending',
-                'gateway'      => $gateway,
-                'description'  => "Subscription: {$plan->name} Plan",
+                'user_id' => $user->id,
+                'reference' => $reference,
+                'amount' => $plan->price,
+                'currency' => 'NGN',
+                'status' => 'pending',
+                'gateway' => $gateway,
+                'description' => "Subscription: {$plan->name} Plan",
                 'payable_type' => UserSubscription::class,
-                'payable_id'   => $subscription->id,
+                'payable_id' => $subscription->id,
             ]);
 
             return match ($gateway) {
-                'paystack'    => $this->initiatePaystackPayment($user, $plan, $reference, $subscription),
+                'paystack' => $this->initiatePaystackPayment($user, $plan, $reference, $subscription),
                 'flutterwave' => $this->initiateFlutterwavePayment($user, $plan, $reference, $subscription),
-                'stripe'      => $this->initiateStripePayment($user, $plan, $reference),
+                'stripe' => $this->initiateStripePayment($user, $plan, $reference),
                 'bank_transfer' => redirect()->route('bank-transfer.instructions', $reference)
-                                    ->with('info', "Please complete your bank transfer to activate your {$plan->name} plan."),
+                    ->with('info', "Please complete your bank transfer to activate your {$plan->name} plan."),
             };
         }
 
@@ -184,16 +197,16 @@ class RegisterController extends Controller
     private function initiatePaystackPayment(User $user, SubscriptionPlan $plan, string $reference, UserSubscription $subscription): RedirectResponse
     {
         $response = Http::withToken(config('services.paystack.secret'))
-            ->post(config('services.paystack.url') . '/transaction/initialize', [
-                'email'        => $user->email,
-                'amount'       => (int) ($plan->price * 100),
-                'reference'    => $reference,
+            ->post(config('services.paystack.url').'/transaction/initialize', [
+                'email' => $user->email,
+                'amount' => (int) ($plan->price * 100),
+                'reference' => $reference,
                 'callback_url' => route('subscription.callback'),
-                'metadata'     => [
-                    'user_id'         => $user->id,
+                'metadata' => [
+                    'user_id' => $user->id,
                     'subscription_id' => $subscription->id,
-                    'plan_name'       => $plan->name,
-                    'type'            => 'subscription',
+                    'plan_name' => $plan->name,
+                    'type' => 'subscription',
                 ],
             ]);
 
@@ -202,6 +215,7 @@ class RegisterController extends Controller
         }
 
         Log::error('Paystack subscription init failed', $response->json() ?? []);
+
         return redirect()->route('verification.notice')
             ->with('warning', "Account created! Payment gateway unreachable. Contact support with ref: {$reference}");
     }
@@ -212,17 +226,17 @@ class RegisterController extends Controller
 
         $response = Http::withToken($secret)
             ->post('https://api.flutterwave.com/v3/payments', [
-                'tx_ref'       => $reference,
-                'amount'       => (float) $plan->price,
-                'currency'     => 'NGN',
+                'tx_ref' => $reference,
+                'amount' => (float) $plan->price,
+                'currency' => 'NGN',
                 'redirect_url' => route('subscription.callback'),
-                'customer'     => ['email' => $user->email, 'name' => $user->name],
+                'customer' => ['email' => $user->email, 'name' => $user->name],
                 'customizations' => [
-                    'title'       => 'VerifyOwners Subscription',
+                    'title' => 'VerifyOwners Subscription',
                     'description' => "{$plan->name} Plan",
                 ],
                 'meta' => [
-                    'user_id'         => $user->id,
+                    'user_id' => $user->id,
                     'subscription_id' => $subscription->id,
                 ],
             ]);
@@ -232,6 +246,7 @@ class RegisterController extends Controller
         }
 
         Log::error('Flutterwave subscription init failed', $response->json() ?? []);
+
         return redirect()->route('verification.notice')
             ->with('warning', "Account created! Payment gateway unreachable. Contact support with ref: {$reference}");
     }
@@ -244,17 +259,17 @@ class RegisterController extends Controller
         $response = Http::withBasicAuth($secret, '')
             ->asForm()
             ->post('https://api.stripe.com/v1/checkout/sessions', [
-                'mode'                    => 'payment',
-                'client_reference_id'     => $reference,
-                'customer_email'          => $user->email,
-                'success_url'             => route('subscription.callback') . '?session_id={CHECKOUT_SESSION_ID}',
-                'cancel_url'              => route('verification.notice'),
+                'mode' => 'payment',
+                'client_reference_id' => $reference,
+                'customer_email' => $user->email,
+                'success_url' => route('subscription.callback').'?session_id={CHECKOUT_SESSION_ID}',
+                'cancel_url' => route('verification.notice'),
                 'line_items[0][quantity]' => 1,
-                'line_items[0][price_data][currency]'                  => 'ngn',
-                'line_items[0][price_data][unit_amount]'               => (int) ($plan->price * 100),
-                'line_items[0][price_data][product_data][name]'        => "{$plan->name} Subscription Plan",
+                'line_items[0][price_data][currency]' => 'ngn',
+                'line_items[0][price_data][unit_amount]' => (int) ($plan->price * 100),
+                'line_items[0][price_data][product_data][name]' => "{$plan->name} Subscription Plan",
                 'line_items[0][price_data][product_data][description]' => $plan->description ?? '',
-                'metadata[reference]'                                  => $reference,
+                'metadata[reference]' => $reference,
             ]);
 
         if ($response->successful() && $response->json('url')) {
@@ -262,6 +277,7 @@ class RegisterController extends Controller
         }
 
         Log::error('Stripe subscription init failed', $response->json() ?? []);
+
         return redirect()->route('verification.notice')
             ->with('warning', "Account created! Payment gateway unreachable. Contact support with ref: {$reference}");
     }

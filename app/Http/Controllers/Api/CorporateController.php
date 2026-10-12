@@ -18,39 +18,39 @@ class CorporateController extends Controller
     public function store(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'name'        => ['required', 'string', 'max:255'],
-            'rc_number'   => ['required', 'string', 'max:50', 'unique:corporate_accounts,rc_number'],
+            'name' => ['required', 'string', 'max:255'],
+            'rc_number' => ['required', 'string', 'max:50', 'unique:corporate_accounts,rc_number'],
             'description' => ['nullable', 'string', 'max:1000'],
-            'address'     => ['nullable', 'string', 'max:500'],
-            'email'       => ['nullable', 'email', 'max:255'],
-            'phone'       => ['nullable', 'string', 'max:20'],
+            'address' => ['nullable', 'string', 'max:500'],
+            'email' => ['nullable', 'email', 'max:255'],
+            'phone' => ['nullable', 'string', 'max:20'],
         ]);
 
-        $user    = $request->user();
+        $user = $request->user();
         $account = CorporateAccount::create([
-            'name'        => $validated['name'],
-            'slug'        => Str::slug($validated['name']) . '-' . strtolower(Str::random(5)),
-            'rc_number'   => $validated['rc_number'],
+            'name' => $validated['name'],
+            'slug' => Str::slug($validated['name']).'-'.strtolower(Str::random(5)),
+            'rc_number' => $validated['rc_number'],
             'description' => $validated['description'] ?? null,
-            'address'     => $validated['address'] ?? null,
-            'email'       => $validated['email'] ?? null,
-            'phone'       => $validated['phone'] ?? null,
-            'owner_id'    => $user->id,
-            'status'      => 'active',
+            'address' => $validated['address'] ?? null,
+            'email' => $validated['email'] ?? null,
+            'phone' => $validated['phone'] ?? null,
+            'owner_id' => $user->id,
+            'status' => 'active',
         ]);
 
         CorporateAccountMember::create([
-            'corporate_account_id'   => $account->id,
-            'user_id'                => $user->id,
-            'role'                   => 'admin',
-            'can_register_assets'    => true,
+            'corporate_account_id' => $account->id,
+            'user_id' => $user->id,
+            'role' => 'admin',
+            'can_register_assets' => true,
             'can_initiate_transfers' => true,
-            'joined_at'              => now(),
+            'joined_at' => now(),
         ]);
 
         return response()->json([
             'message' => 'Corporate account created successfully.',
-            'data'    => $this->formatAccount($account),
+            'data' => $this->formatAccount($account),
         ], 201);
     }
 
@@ -65,40 +65,40 @@ class CorporateController extends Controller
 
         $members = $account->memberRecords()->with('user')
             ->paginate(min((int) $request->input('per_page', 20), 100));
-        $assets  = $account->assets()->latest()
+        $assets = $account->assets()->latest()
             ->paginate(min((int) $request->input('assets_per_page', 10), 100));
 
         return response()->json([
             'data' => array_merge($this->formatAccount($account), [
                 'members' => [
                     'data' => collect($members->items())->map(fn (CorporateAccountMember $member) => [
-                        'id'                     => $member->id,
-                        'user'                   => $member->user ? [
-                            'id'    => $member->user->id,
-                            'name'  => $member->user->name,
+                        'id' => $member->id,
+                        'user' => $member->user ? [
+                            'id' => $member->user->id,
+                            'name' => $member->user->name,
                             'email' => $member->user->email,
                         ] : null,
-                        'role'                   => $member->role,
-                        'can_register_assets'    => (bool) $member->can_register_assets,
+                        'role' => $member->role,
+                        'can_register_assets' => (bool) $member->can_register_assets,
                         'can_initiate_transfers' => (bool) $member->can_initiate_transfers,
-                        'joined_at'              => $member->joined_at?->toISOString(),
+                        'joined_at' => $member->joined_at?->toISOString(),
                     ]),
                     'pagination' => [
                         'current_page' => $members->currentPage(),
-                        'last_page'    => $members->lastPage(),
-                        'total'        => $members->total(),
+                        'last_page' => $members->lastPage(),
+                        'total' => $members->total(),
                     ],
                 ],
                 'assets' => [
                     'data' => collect($assets->items())->map(fn ($asset) => [
                         'asset_number' => $asset->asset_number,
-                        'title'        => $asset->title,
-                        'status'       => $asset->status,
+                        'title' => $asset->title,
+                        'status' => $asset->status,
                     ]),
                     'pagination' => [
                         'current_page' => $assets->currentPage(),
-                        'last_page'    => $assets->lastPage(),
-                        'total'        => $assets->total(),
+                        'last_page' => $assets->lastPage(),
+                        'total' => $assets->total(),
                     ],
                 ],
             ]),
@@ -113,15 +113,15 @@ class CorporateController extends Controller
         $this->authorizeAdminAccess($request, $account);
 
         $validated = $request->validate([
-            'email'                  => ['required', 'email'],
-            'role'                   => ['required', 'in:admin,member,viewer'],
-            'can_register_assets'    => ['boolean'],
+            'email' => ['required', 'email'],
+            'role' => ['required', 'in:admin,member,viewer'],
+            'can_register_assets' => ['boolean'],
             'can_initiate_transfers' => ['boolean'],
         ]);
 
         $user = User::where('email', $validated['email'])->first();
 
-        if (!$user) {
+        if (! $user) {
             return response()->json(['message' => 'No user found with that email address.'], 422);
         }
 
@@ -141,17 +141,17 @@ class CorporateController extends Controller
         }
 
         $member = CorporateAccountMember::create([
-            'corporate_account_id'   => $account->id,
-            'user_id'                => $user->id,
-            'role'                   => $validated['role'],
-            'can_register_assets'    => $request->boolean('can_register_assets'),
+            'corporate_account_id' => $account->id,
+            'user_id' => $user->id,
+            'role' => $validated['role'],
+            'can_register_assets' => $request->boolean('can_register_assets'),
             'can_initiate_transfers' => $request->boolean('can_initiate_transfers'),
-            'joined_at'              => now(),
+            'joined_at' => now(),
         ]);
 
         return response()->json([
             'message' => "{$user->name} has been added as a {$validated['role']}.",
-            'data'    => ['member_id' => $member->id, 'role' => $member->role],
+            'data' => ['member_id' => $member->id, 'role' => $member->role],
         ], 201);
     }
 
@@ -177,18 +177,18 @@ class CorporateController extends Controller
     private function formatAccount(CorporateAccount $account): array
     {
         return [
-            'id'          => $account->id,
-            'name'        => $account->name,
-            'slug'        => $account->slug,
-            'rc_number'   => $account->rc_number,
+            'id' => $account->id,
+            'name' => $account->name,
+            'slug' => $account->slug,
+            'rc_number' => $account->rc_number,
             'description' => $account->description,
-            'status'      => $account->status,
-            'owner'       => $account->owner ? [
-                'id'    => $account->owner->id,
-                'name'  => $account->owner->name,
+            'status' => $account->status,
+            'owner' => $account->owner ? [
+                'id' => $account->owner->id,
+                'name' => $account->owner->name,
                 'email' => $account->owner->email,
             ] : null,
-            'created_at'  => $account->created_at->toISOString(),
+            'created_at' => $account->created_at->toISOString(),
         ];
     }
 
@@ -204,7 +204,7 @@ class CorporateController extends Controller
             ->where('user_id', $user->id)
             ->exists();
 
-        if (!$isMember && $account->owner_id !== $user->id) {
+        if (! $isMember && $account->owner_id !== $user->id) {
             abort(403);
         }
     }
@@ -222,7 +222,7 @@ class CorporateController extends Controller
             ->where('role', 'admin')
             ->exists();
 
-        if (!$isAccountAdmin && $account->owner_id !== $user->id) {
+        if (! $isAccountAdmin && $account->owner_id !== $user->id) {
             abort(403, 'Only account admins may manage members.');
         }
     }

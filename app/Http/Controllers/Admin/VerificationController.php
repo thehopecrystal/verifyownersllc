@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Certificate;
+use App\Models\User;
 use App\Models\VerificationRequest;
 use App\Models\VerificationStageLog;
 use App\Notifications\VerificationStatusChanged;
@@ -20,7 +21,7 @@ class VerificationController extends Controller
 
         // Filter by asset category
         if ($request->filled('asset_type')) {
-            $query->whereHas('asset', fn($q) => $q->where('asset_type', $request->asset_type));
+            $query->whereHas('asset', fn ($q) => $q->where('asset_type', $request->asset_type));
         }
 
         // Filter by verification stage
@@ -46,8 +47,8 @@ class VerificationController extends Controller
         if ($request->filled('search')) {
             $query->where(function ($q) use ($request) {
                 $q->where('reference', 'like', "%{$request->search}%")
-                  ->orWhereHas('asset', fn($aq) => $aq->where('title', 'like', "%{$request->search}%")
-                      ->orWhere('asset_number', 'like', "%{$request->search}%"));
+                    ->orWhereHas('asset', fn ($aq) => $aq->where('title', 'like', "%{$request->search}%")
+                        ->orWhere('asset_number', 'like', "%{$request->search}%"));
             });
         }
 
@@ -85,7 +86,7 @@ class VerificationController extends Controller
             'inspectionSchedules.inspector',
         ]);
 
-        $admins = \App\Models\User::where('role', '!=', 'user')->get();
+        $admins = User::where('role', '!=', 'user')->get();
 
         return view('admin.verifications.show', compact('verification', 'admins'));
     }
@@ -146,7 +147,10 @@ class VerificationController extends Controller
 
         // Notify asset owner when status changes to a final or notable state
         if (in_array($request->status, ['approved', 'rejected', 'in_review', 'inspection_scheduled'])) {
-            try { $verification->asset->owner->notify(new VerificationStatusChanged($verification->fresh())); } catch (\Exception) {}
+            try {
+                $verification->asset->owner->notify(new VerificationStatusChanged($verification->fresh()));
+            } catch (\Exception) {
+            }
         }
 
         return back()->with('success', 'Verification status updated successfully.');
@@ -174,29 +178,30 @@ class VerificationController extends Controller
             // Renew expiry only — certificate_number stays the same
             $existing->update([
                 'expires_at' => now()->addYears(2),
-                'issued_by'  => auth()->id(),
-                'issued_at'  => now(),
+                'issued_by' => auth()->id(),
+                'issued_at' => now(),
             ]);
+
             return;
         }
 
         // First-time issuance: deterministic but non-guessable certificate number.
         // HMAC with app.key ensures: (a) stable for the same asset, (b) unguessable without the secret key.
-        $asset      = $verification->asset;
-        $prefix     = strtoupper(substr($asset->asset_type, 0, 3));
+        $asset = $verification->asset;
+        $prefix = strtoupper(substr($asset->asset_type, 0, 3));
         // Derive from asset's permanent identifiers + app secret — not sequential
-        $hmac       = strtoupper(substr(hash_hmac('sha256', $asset->asset_number . ':' . $asset->id, config('app.key')), 0, 12));
-        $certNumber = 'VO-' . $prefix . '-' . $hmac;
-        $hash       = hash('sha256', $certNumber . $asset->asset_number . $asset->id);
+        $hmac = strtoupper(substr(hash_hmac('sha256', $asset->asset_number.':'.$asset->id, config('app.key')), 0, 12));
+        $certNumber = 'VO-'.$prefix.'-'.$hmac;
+        $hash = hash('sha256', $certNumber.$asset->asset_number.$asset->id);
 
         Certificate::create([
-            'asset_id'           => $verification->asset_id,
-            'user_id'            => $verification->requested_by,
+            'asset_id' => $verification->asset_id,
+            'user_id' => $verification->requested_by,
             'certificate_number' => $certNumber,
-            'hash'               => $hash,
-            'issued_by'          => auth()->id(),
-            'issued_at'          => now(),
-            'expires_at'         => now()->addYears(2),
+            'hash' => $hash,
+            'issued_by' => auth()->id(),
+            'issued_at' => now(),
+            'expires_at' => now()->addYears(2),
         ]);
     }
 }

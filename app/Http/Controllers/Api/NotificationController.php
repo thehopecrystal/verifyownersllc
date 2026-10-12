@@ -22,18 +22,18 @@ class NotificationController extends Controller
 
         return response()->json([
             'unread_count' => $user->unreadNotifications->count(),
-            'data'         => collect($notifications->items())->map(fn ($n) => [
-                'id'         => $n->id,
-                'type'       => class_basename($n->type),
-                'data'       => $n->data,
-                'read_at'    => $n->read_at?->toISOString(),
+            'data' => collect($notifications->items())->map(fn ($n) => [
+                'id' => $n->id,
+                'type' => class_basename($n->type),
+                'data' => $n->data,
+                'read_at' => $n->read_at?->toISOString(),
                 'created_at' => $n->created_at->toISOString(),
             ]),
             'pagination' => [
                 'current_page' => $notifications->currentPage(),
-                'last_page'    => $notifications->lastPage(),
-                'per_page'     => $notifications->perPage(),
-                'total'        => $notifications->total(),
+                'last_page' => $notifications->lastPage(),
+                'per_page' => $notifications->perPage(),
+                'total' => $notifications->total(),
             ],
         ]);
     }

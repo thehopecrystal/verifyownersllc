@@ -11,17 +11,18 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class DocumentController extends Controller
 {
     public function upload(Request $request): RedirectResponse
     {
         $request->validate([
-            'file'              => ['required', 'file', 'max:5120', 'mimes:pdf,jpg,jpeg,png,doc,docx'],
-            'document_type'     => ['required', 'in:title_deed,survey_plan,certificate_of_occupancy,vehicle_license,proof_of_purchase,insurance_certificate,id_card,passport,utility_bill,court_order,affidavit,receipt,invoice,other'],
-            'name'              => ['required', 'string', 'max:255'],
+            'file' => ['required', 'file', 'max:5120', 'mimes:pdf,jpg,jpeg,png,doc,docx'],
+            'document_type' => ['required', 'in:title_deed,survey_plan,certificate_of_occupancy,vehicle_license,proof_of_purchase,insurance_certificate,id_card,passport,utility_bill,court_order,affidavit,receipt,invoice,other'],
+            'name' => ['required', 'string', 'max:255'],
             'documentable_type' => ['required', 'in:asset,transfer'],
-            'documentable_id'   => ['required', 'integer'],
+            'documentable_id' => ['required', 'integer'],
         ]);
 
         if ($request->documentable_type === 'asset') {
@@ -42,28 +43,28 @@ class DocumentController extends Controller
             'application/msword',
             'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
         ];
-        $finfo      = finfo_open(FILEINFO_MIME_TYPE);
+        $finfo = finfo_open(FILEINFO_MIME_TYPE);
         $actualMime = finfo_file($finfo, $file->getRealPath());
         finfo_close($finfo);
 
-        if (!in_array($actualMime, $allowedMimes, true)) {
-            return back()->withErrors(['file' => 'The file content does not match an allowed type. Detected: ' . $actualMime]);
+        if (! in_array($actualMime, $allowedMimes, true)) {
+            return back()->withErrors(['file' => 'The file content does not match an allowed type. Detected: '.$actualMime]);
         }
 
         $fileHash = hash('sha256', file_get_contents($file->getRealPath()));
-        $path     = $file->store("documents/{$request->documentable_type}/{$request->documentable_id}", 'local');
+        $path = $file->store("documents/{$request->documentable_type}/{$request->documentable_id}", 'local');
 
         $document = Document::create([
             'documentable_type' => $modelClass,
-            'documentable_id'   => $request->documentable_id,
-            'user_id'           => auth()->id(),
-            'name'              => $request->name,
-            'original_name'     => basename($file->getClientOriginalName()),
-            'document_type'     => $request->document_type,
-            'file_path'         => $path,
-            'mime_type'         => $actualMime,
-            'file_size'         => $file->getSize(),
-            'hash'              => $fileHash,
+            'documentable_id' => $request->documentable_id,
+            'user_id' => auth()->id(),
+            'name' => $request->name,
+            'original_name' => basename($file->getClientOriginalName()),
+            'document_type' => $request->document_type,
+            'file_path' => $path,
+            'mime_type' => $actualMime,
+            'file_size' => $file->getSize(),
+            'hash' => $fileHash,
         ]);
 
         AuditLog::record('document_uploaded', "Document uploaded for {$request->documentable_type}");
@@ -78,17 +79,17 @@ class DocumentController extends Controller
 
             if ($duplicate) {
                 FraudAlert::create([
-                    'user_id'     => auth()->id(),
-                    'asset_id'    => $request->documentable_id,
-                    'alert_type'  => 'duplicate_document',
-                    'severity'    => 'high',
+                    'user_id' => auth()->id(),
+                    'asset_id' => $request->documentable_id,
+                    'alert_type' => 'duplicate_document',
+                    'severity' => 'high',
                     'description' => "Uploaded document \"{$request->name}\" has an identical file hash to a document on asset #{$duplicate->documentable_id}.",
-                    'evidence'    => [
-                        'document_id'           => $document->id,
-                        'document_name'         => $request->name,
-                        'hash'                  => $fileHash,
+                    'evidence' => [
+                        'document_id' => $document->id,
+                        'document_name' => $request->name,
+                        'hash' => $fileHash,
                         'duplicate_document_id' => $duplicate->id,
-                        'duplicate_asset_id'    => $duplicate->documentable_id,
+                        'duplicate_asset_id' => $duplicate->documentable_id,
                     ],
                 ]);
 
@@ -103,7 +104,7 @@ class DocumentController extends Controller
         return back()->with('success', $successMessage);
     }
 
-    public function download(Document $document): Response|\Symfony\Component\HttpFoundation\StreamedResponse
+    public function download(Document $document): Response|StreamedResponse
     {
         $user = auth()->user();
 
@@ -115,10 +116,8 @@ class DocumentController extends Controller
             // for non-uploaders, verify they own the documentable resource
             $documentable = $document->documentable;
             $ownsResource = match (true) {
-                $documentable instanceof \App\Models\Asset
-                    => $documentable->user_id === $user->id,
-                $documentable instanceof \App\Models\OwnershipTransferRequest
-                    => $documentable->current_owner_id === $user->id || $documentable->new_owner_id === $user->id,
+                $documentable instanceof Asset => $documentable->user_id === $user->id,
+                $documentable instanceof OwnershipTransferRequest => $documentable->current_owner_id === $user->id || $documentable->new_owner_id === $user->id,
                 default => false,
             };
             abort_unless($ownsResource, 403);

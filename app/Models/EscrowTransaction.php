@@ -16,8 +16,8 @@ class EscrowTransaction extends Model
     protected function casts(): array
     {
         return [
-            'amount'      => 'decimal:2',
-            'funded_at'   => 'datetime',
+            'amount' => 'decimal:2',
+            'funded_at' => 'datetime',
             'released_at' => 'datetime',
             'refunded_at' => 'datetime',
         ];

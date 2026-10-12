@@ -18,8 +18,9 @@ class KycController extends Controller
 
     public function index(): View
     {
-        $user      = auth()->user();
+        $user = auth()->user();
         $documents = $user->kycDocuments()->latest()->get();
+
         return view('kyc.upload', compact('user', 'documents'));
     }
 
@@ -27,30 +28,30 @@ class KycController extends Controller
     {
         $request->validate([
             'document_type' => ['required', 'in:nin,bvn,passport,drivers_license,voters_card,utility_bill'],
-            'file'          => ['required', 'file', 'max:5120', 'mimes:pdf,jpg,jpeg,png'],
+            'file' => ['required', 'file', 'max:5120', 'mimes:pdf,jpg,jpeg,png'],
         ]);
 
-        $user     = auth()->user();
+        $user = auth()->user();
         $uploaded = $request->file('file');
 
         $allowedMimes = ['application/pdf', 'image/jpeg', 'image/png'];
-        $finfo        = finfo_open(FILEINFO_MIME_TYPE);
-        $actualMime   = finfo_file($finfo, $uploaded->getRealPath());
+        $finfo = finfo_open(FILEINFO_MIME_TYPE);
+        $actualMime = finfo_file($finfo, $uploaded->getRealPath());
         finfo_close($finfo);
 
-        if (!in_array($actualMime, $allowedMimes, true)) {
-            return back()->withErrors(['file' => 'File content does not match an allowed type. Detected: ' . $actualMime]);
+        if (! in_array($actualMime, $allowedMimes, true)) {
+            return back()->withErrors(['file' => 'File content does not match an allowed type. Detected: '.$actualMime]);
         }
 
         $path = $uploaded->store("kyc/{$user->id}", 'local');
 
         KycDocument::create([
-            'user_id'       => $user->id,
+            'user_id' => $user->id,
             'document_type' => $request->document_type,
-            'file_path'     => $path,
+            'file_path' => $path,
             'original_name' => basename($uploaded->getClientOriginalName()),
-            'file_size'     => $uploaded->getSize(),
-            'status'        => 'pending',
+            'file_size' => $uploaded->getSize(),
+            'status' => 'pending',
         ]);
 
         // Move the user's KYC status to pending so admin knows to review
@@ -68,6 +69,7 @@ class KycController extends Controller
         abort_unless($doc->user_id === auth()->id() || auth()->user()->isAdmin(), 403);
         $path = Storage::disk('local')->path($doc->file_path);
         abort_unless(file_exists($path), 404);
+
         return response()->download($path, basename($doc->original_name));
     }
 
@@ -77,11 +79,12 @@ class KycController extends Controller
         $path = Storage::disk('local')->path($doc->file_path);
         abort_unless(file_exists($path), 404);
         $finfo = finfo_open(FILEINFO_MIME_TYPE);
-        $mime  = finfo_file($finfo, $path);
+        $mime = finfo_file($finfo, $path);
         finfo_close($finfo);
+
         return response()->file($path, [
-            'Content-Type'        => $mime,
-            'Content-Disposition' => "inline; filename*=UTF-8''" . rawurlencode(basename($doc->original_name)),
+            'Content-Type' => $mime,
+            'Content-Disposition' => "inline; filename*=UTF-8''".rawurlencode(basename($doc->original_name)),
         ]);
     }
 
@@ -92,19 +95,22 @@ class KycController extends Controller
         abort_unless(auth()->user()->isAdmin(), 403);
         $query = KycDocument::with(['user', 'reviewer'])->latest();
 
-        if ($request->filled('status'))        { $query->where('status', $request->status); }
-        if ($request->filled('document_type')) { $query->where('document_type', $request->document_type); }
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
+        }
+        if ($request->filled('document_type')) {
+            $query->where('document_type', $request->document_type);
+        }
         if ($request->filled('search')) {
-            $query->whereHas('user', fn($q) =>
-                $q->where('name', 'like', "%{$request->search}%")
-                  ->orWhere('email', 'like', "%{$request->search}%")
+            $query->whereHas('user', fn ($q) => $q->where('name', 'like', "%{$request->search}%")
+                ->orWhere('email', 'like', "%{$request->search}%")
             );
         }
 
-        $docs   = $query->paginate(25)->withQueryString();
+        $docs = $query->paginate(25)->withQueryString();
         $counts = [
-            'all'      => KycDocument::count(),
-            'pending'  => KycDocument::where('status', 'pending')->count(),
+            'all' => KycDocument::count(),
+            'pending' => KycDocument::where('status', 'pending')->count(),
             'approved' => KycDocument::where('status', 'approved')->count(),
             'rejected' => KycDocument::where('status', 'rejected')->count(),
         ];
@@ -117,6 +123,7 @@ class KycController extends Controller
     {
         abort_unless(auth()->user()->isAdmin(), 403);
         $doc->load(['user.kycDocuments', 'reviewer']);
+
         return view('admin.kyc.review', compact('doc'));
     }
 
@@ -126,9 +133,9 @@ class KycController extends Controller
         abort_unless(auth()->user()->isAdmin(), 403);
 
         $doc->update([
-            'status'           => 'approved',
-            'reviewed_by'      => auth()->id(),
-            'reviewed_at'      => now(),
+            'status' => 'approved',
+            'reviewed_by' => auth()->id(),
+            'reviewed_at' => now(),
             'rejection_reason' => null,
         ]);
 
@@ -139,7 +146,10 @@ class KycController extends Controller
         // Notify user if their overall KYC is now verified
         $doc->user->refresh();
         if ($doc->user->kyc_status === 'verified') {
-            try { $doc->user->notify(new KycStatusChanged('verified')); } catch (\Exception) {}
+            try {
+                $doc->user->notify(new KycStatusChanged('verified'));
+            } catch (\Exception) {
+            }
         }
 
         return back()->with('success', 'Document approved.');
@@ -152,9 +162,9 @@ class KycController extends Controller
         $request->validate(['reason' => ['required', 'string', 'min:5', 'max:500']]);
 
         $doc->update([
-            'status'           => 'rejected',
-            'reviewed_by'      => auth()->id(),
-            'reviewed_at'      => now(),
+            'status' => 'rejected',
+            'reviewed_by' => auth()->id(),
+            'reviewed_at' => now(),
             'rejection_reason' => $request->reason,
         ]);
 
@@ -162,7 +172,10 @@ class KycController extends Controller
 
         AuditLog::record('kyc_rejected', "KYC doc #{$doc->id} rejected for {$doc->user->email}");
 
-        try { $doc->user->notify(new KycStatusChanged('rejected', $request->reason)); } catch (\Exception) {}
+        try {
+            $doc->user->notify(new KycStatusChanged('rejected', $request->reason));
+        } catch (\Exception) {
+        }
 
         return back()->with('success', 'Document rejected.');
     }
@@ -187,9 +200,9 @@ class KycController extends Controller
 
         // Reset to pending — clears all prior review data
         $doc->update([
-            'status'           => 'pending',
-            'reviewed_by'      => null,
-            'reviewed_at'      => null,
+            'status' => 'pending',
+            'reviewed_by' => null,
+            'reviewed_at' => null,
             'rejection_reason' => null,
         ]);
 
@@ -224,7 +237,7 @@ class KycController extends Controller
 
         AuditLog::record('kyc_user_status_set', "KYC status for {$user->email} manually set to {$request->kyc_status}");
 
-        return back()->with('success', 'User KYC status updated to ' . ucfirst($request->kyc_status) . '.');
+        return back()->with('success', 'User KYC status updated to '.ucfirst($request->kyc_status).'.');
     }
 
     // ── Private ───────────────────────────────────────────────────────────────
@@ -233,25 +246,25 @@ class KycController extends Controller
     {
         $primaryIdTypes = ['nin', 'bvn', 'passport', 'drivers_license', 'voters_card'];
 
-        $hasPrimaryId  = $user->kycDocuments()
+        $hasPrimaryId = $user->kycDocuments()
             ->where('status', 'approved')
             ->whereIn('document_type', $primaryIdTypes)
             ->exists();
 
         $hasAnyPending = $user->kycDocuments()->where('status', 'pending')->exists();
-        $allApproved   = $user->kycDocuments()->exists()
+        $allApproved = $user->kycDocuments()->exists()
             && $user->kycDocuments()->where('status', '!=', 'approved')->doesntExist();
 
         if ($hasPrimaryId && $allApproved) {
             DB::table('users')->where('id', $user->id)->update([
-                'kyc_status'      => 'verified',
+                'kyc_status' => 'verified',
                 'kyc_verified_at' => now(),
             ]);
         } elseif ($hasAnyPending) {
             DB::table('users')->where('id', $user->id)->update(['kyc_status' => 'pending']);
-        } elseif (!$hasPrimaryId) {
+        } elseif (! $hasPrimaryId) {
             DB::table('users')->where('id', $user->id)->update([
-                'kyc_status'      => 'rejected',
+                'kyc_status' => 'rejected',
                 'kyc_verified_at' => null,
             ]);
         }

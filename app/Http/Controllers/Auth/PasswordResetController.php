@@ -31,6 +31,7 @@ class PasswordResetController extends Controller
     public function showResetForm(Request $request, string $token): View
     {
         $email = filter_var($request->query('email', ''), FILTER_VALIDATE_EMAIL) ?: '';
+
         return view('auth.reset-password', ['token' => $token, 'email' => $email]);
     }
 
@@ -56,6 +57,7 @@ class PasswordResetController extends Controller
 
         if ($status !== Password::PasswordReset) {
             AuditLog::record('password_reset_failed', "Password reset failed for {$request->email}");
+
             return back()->withErrors(['email' => __($status)]);
         }
 

@@ -33,8 +33,8 @@ class FraudController extends Controller
 
         $alerts = $query->paginate(20)->withQueryString();
 
-        $severities  = ['low', 'medium', 'high', 'critical'];
-        $alertTypes  = ['duplicate_document', 'suspicious_activity', 'rapid_transfers'];
+        $severities = ['low', 'medium', 'high', 'critical'];
+        $alertTypes = ['duplicate_document', 'suspicious_activity', 'rapid_transfers'];
 
         return view('admin.fraud.index', compact('alerts', 'severities', 'alertTypes'));
     }
@@ -59,9 +59,9 @@ class FraudController extends Controller
         ]);
 
         $alert->update([
-            'is_resolved'      => true,
-            'resolved_by'      => auth()->id(),
-            'resolved_at'      => now(),
+            'is_resolved' => true,
+            'resolved_by' => auth()->id(),
+            'resolved_at' => now(),
             'resolution_notes' => $request->notes,
         ]);
 

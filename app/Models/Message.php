@@ -15,7 +15,7 @@ class Message extends Model
     {
         return [
             'is_system' => 'boolean',
-            'read_at'   => 'datetime',
+            'read_at' => 'datetime',
         ];
     }
 

@@ -19,15 +19,15 @@ class InspectionController extends Controller
             ->orderByDesc('scheduled_at')
             ->get()
             ->map(fn (InspectionSchedule $schedule) => [
-                'id'           => $schedule->id,
-                'status'       => $schedule->status,
+                'id' => $schedule->id,
+                'status' => $schedule->status,
                 'scheduled_at' => $schedule->scheduled_at?->toISOString(),
-                'location'     => $schedule->location ?? null,
-                'report'       => $schedule->report,
+                'location' => $schedule->location ?? null,
+                'report' => $schedule->report,
                 'completed_at' => $schedule->completed_at?->toISOString(),
                 'verification' => $schedule->verificationRequest ? [
-                    'reference'    => $schedule->verificationRequest->reference,
-                    'asset'        => $schedule->verificationRequest->asset?->title,
+                    'reference' => $schedule->verificationRequest->reference,
+                    'asset' => $schedule->verificationRequest->asset?->title,
                     'asset_number' => $schedule->verificationRequest->asset?->asset_number,
                 ] : null,
             ]);
@@ -50,8 +50,8 @@ class InspectionController extends Controller
         ]);
 
         $schedule->update([
-            'report'       => $validated['report'],
-            'status'       => 'completed',
+            'report' => $validated['report'],
+            'status' => 'completed',
             'completed_at' => now(),
         ]);
 
@@ -60,8 +60,8 @@ class InspectionController extends Controller
         if ($verification && $verification->current_stage === 'field_inspection') {
             $verification->update([
                 'current_stage' => 'government_verification',
-                'stage_order'   => 4,
-                'status'        => 'government_review',
+                'stage_order' => 4,
+                'status' => 'government_review',
             ]);
         }
 

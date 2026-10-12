@@ -7,6 +7,7 @@ use App\Models\AuditLog;
 use App\Models\Role;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class RoleController extends Controller
@@ -14,6 +15,7 @@ class RoleController extends Controller
     public function index(): View
     {
         $roles = Role::withCount('users')->latest()->get();
+
         return view('admin.roles.index', compact('roles'));
     }
 
@@ -25,24 +27,24 @@ class RoleController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $request->validate([
-            'name'        => ['required', 'string', 'max:100'],
+            'name' => ['required', 'string', 'max:100'],
             'description' => ['nullable', 'string', 'max:500'],
             'permissions' => ['nullable', 'array'],
         ]);
 
-        $slug = \Illuminate\Support\Str::slug($request->name);
+        $slug = Str::slug($request->name);
 
         if (Role::where('slug', $slug)->exists()) {
             return back()->withErrors(['name' => 'A role with this name already exists.'])->withInput();
         }
 
         Role::create([
-            'name'        => $request->name,
-            'slug'        => $slug,
+            'name' => $request->name,
+            'slug' => $slug,
             'description' => $request->description,
             'permissions' => $request->permissions ?? [],
-            'created_by'  => auth()->id(),
-            'is_system'   => false,
+            'created_by' => auth()->id(),
+            'is_system' => false,
         ]);
 
         AuditLog::record('role_created', "Role '{$request->name}' created");
@@ -62,20 +64,20 @@ class RoleController extends Controller
         }
 
         $request->validate([
-            'name'        => ['required', 'string', 'max:100'],
+            'name' => ['required', 'string', 'max:100'],
             'description' => ['nullable', 'string', 'max:500'],
             'permissions' => ['nullable', 'array'],
         ]);
 
         $role->update([
-            'name'        => $request->name,
+            'name' => $request->name,
             'description' => $request->description,
             'permissions' => $request->permissions ?? [],
         ]);
 
         AuditLog::record('role_updated', "Role '{$role->name}' updated");
 
-        return redirect()->route('admin.roles.index')->with('success', "Role updated successfully.");
+        return redirect()->route('admin.roles.index')->with('success', 'Role updated successfully.');
     }
 
     public function destroy(Role $role): RedirectResponse
@@ -88,6 +90,6 @@ class RoleController extends Controller
 
         AuditLog::record('role_deleted', "Role '{$role->name}' deleted");
 
-        return back()->with('success', "Role deleted.");
+        return back()->with('success', 'Role deleted.');
     }
 }

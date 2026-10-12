@@ -22,8 +22,23 @@ class OwnershipHistory extends Model
         ];
     }
 
-    public function asset(): BelongsTo { return $this->belongsTo(Asset::class); }
-    public function fromUser(): BelongsTo { return $this->belongsTo(User::class, 'from_user_id'); }
-    public function toUser(): BelongsTo { return $this->belongsTo(User::class, 'to_user_id'); }
-    public function transferRequest(): BelongsTo { return $this->belongsTo(OwnershipTransferRequest::class, 'transfer_request_id'); }
+    public function asset(): BelongsTo
+    {
+        return $this->belongsTo(Asset::class);
+    }
+
+    public function fromUser(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'from_user_id');
+    }
+
+    public function toUser(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'to_user_id');
+    }
+
+    public function transferRequest(): BelongsTo
+    {
+        return $this->belongsTo(OwnershipTransferRequest::class, 'transfer_request_id');
+    }
 }

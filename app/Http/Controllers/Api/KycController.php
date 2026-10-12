@@ -3,11 +3,10 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\KycDocument;
 use App\Models\AuditLog;
+use App\Models\KycDocument;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 
 class KycController extends Controller
 {
@@ -21,19 +20,19 @@ class KycController extends Controller
             ->latest()
             ->get()
             ->map(fn (KycDocument $doc) => [
-                'id'            => $doc->id,
+                'id' => $doc->id,
                 'document_type' => $doc->document_type,
-                'status'        => $doc->status,
+                'status' => $doc->status,
                 'original_name' => $doc->original_name,
-                'file_size'     => $doc->file_size,
+                'file_size' => $doc->file_size,
                 'rejection_reason' => $doc->rejection_reason,
-                'created_at'    => $doc->created_at->toISOString(),
+                'created_at' => $doc->created_at->toISOString(),
             ]);
 
         return response()->json([
             'kyc_status' => $user->kyc_status,
             'kyc_verified_at' => $user->kyc_verified_at?->toISOString(),
-            'documents'  => $documents,
+            'documents' => $documents,
         ]);
     }
 
@@ -44,19 +43,19 @@ class KycController extends Controller
     {
         $validated = $request->validate([
             'document_type' => ['required', 'in:nin,bvn,passport,drivers_license,voters_card,utility_bill'],
-            'file'          => ['required', 'file', 'max:5120', 'mimes:pdf,jpg,jpeg,png'],
+            'file' => ['required', 'file', 'max:5120', 'mimes:pdf,jpg,jpeg,png'],
         ]);
 
-        $user     = $request->user();
+        $user = $request->user();
         $uploaded = $request->file('file');
 
         // MIME type validation (defense in depth)
         $allowedMimes = ['application/pdf', 'image/jpeg', 'image/png'];
-        $finfo        = finfo_open(FILEINFO_MIME_TYPE);
-        $actualMime   = finfo_file($finfo, $uploaded->getRealPath());
+        $finfo = finfo_open(FILEINFO_MIME_TYPE);
+        $actualMime = finfo_file($finfo, $uploaded->getRealPath());
         finfo_close($finfo);
 
-        if (!in_array($actualMime, $allowedMimes, true)) {
+        if (! in_array($actualMime, $allowedMimes, true)) {
             return response()->json([
                 'message' => 'File content does not match an allowed type.',
             ], 422);
@@ -65,12 +64,12 @@ class KycController extends Controller
         $path = $uploaded->store("kyc/{$user->id}", 'local');
 
         KycDocument::create([
-            'user_id'       => $user->id,
+            'user_id' => $user->id,
             'document_type' => $validated['document_type'],
-            'file_path'     => $path,
+            'file_path' => $path,
             'original_name' => basename($uploaded->getClientOriginalName()),
-            'file_size'     => $uploaded->getSize(),
-            'status'        => 'pending',
+            'file_size' => $uploaded->getSize(),
+            'status' => 'pending',
         ]);
 
         $user->update(['kyc_status' => 'pending']);

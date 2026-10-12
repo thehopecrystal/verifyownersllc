@@ -51,16 +51,17 @@ class SubscriptionController extends Controller
 
     private function handlePaystackCallback(string $reference): RedirectResponse
     {
-        if (!preg_match('/^VO-SUB-[A-Z0-9]{10}$/', $reference)) {
+        if (! preg_match('/^VO-SUB-[A-Z0-9]{10}$/', $reference)) {
             return redirect()->route('verification.notice')
                 ->with('error', 'Invalid payment reference.');
         }
 
         $response = Http::withToken(config('services.paystack.secret'))
-            ->get(config('services.paystack.url') . "/transaction/verify/{$reference}");
+            ->get(config('services.paystack.url')."/transaction/verify/{$reference}");
 
-        if (!$response->successful() || $response->json('data.status') !== 'success') {
+        if (! $response->successful() || $response->json('data.status') !== 'success') {
             Log::warning("Paystack subscription verification failed for ref: {$reference}");
+
             return redirect()->route('verification.notice')
                 ->with('warning', "Payment could not be verified. Contact support with reference: {$reference}");
         }
@@ -73,23 +74,25 @@ class SubscriptionController extends Controller
 
     private function handleFlutterwaveCallback(string $txRef, ?string $transactionId, ?string $status): RedirectResponse
     {
-        if (!preg_match('/^VO-SUB-[A-Z0-9]{10}$/', $txRef)) {
+        if (! preg_match('/^VO-SUB-[A-Z0-9]{10}$/', $txRef)) {
             return redirect()->route('verification.notice')
                 ->with('error', 'Invalid payment reference.');
         }
 
-        if ($status !== 'successful' || !$transactionId) {
+        if ($status !== 'successful' || ! $transactionId) {
             Log::info("Flutterwave subscription payment not completed. tx_ref: {$txRef}, transaction_id: {$transactionId}, status: {$status}");
+
             return redirect()->route('verification.notice')
                 ->with('warning', 'Payment was not completed. Your account is active — contact support to activate your plan.');
         }
 
-        $secret   = Setting::getEncrypted('flutterwave_secret_key');
+        $secret = Setting::getEncrypted('flutterwave_secret_key');
         $response = Http::withToken($secret)
             ->get("https://api.flutterwave.com/v3/transactions/{$transactionId}/verify");
 
-        if (!$response->successful() || $response->json('data.status') !== 'successful') {
+        if (! $response->successful() || $response->json('data.status') !== 'successful') {
             Log::warning("Flutterwave subscription verification failed. tx_ref: {$txRef}, transaction_id: {$transactionId}");
+
             return redirect()->route('verification.notice')
                 ->with('warning', "Payment verification failed. Contact support with reference: {$txRef}");
         }
@@ -103,12 +106,13 @@ class SubscriptionController extends Controller
 
     private function handleStripeCallback(string $sessionId): RedirectResponse
     {
-        $secret   = Setting::getEncrypted('stripe_secret');
+        $secret = Setting::getEncrypted('stripe_secret');
         $response = Http::withBasicAuth($secret, '')
             ->get("https://api.stripe.com/v1/checkout/sessions/{$sessionId}");
 
-        if (!$response->successful() || $response->json('payment_status') !== 'paid') {
+        if (! $response->successful() || $response->json('payment_status') !== 'paid') {
             Log::warning("Stripe subscription verification failed. session_id: {$sessionId}");
+
             return redirect()->route('verification.notice')
                 ->with('warning', 'Payment could not be verified. Contact support if your card was charged.');
         }
@@ -116,8 +120,9 @@ class SubscriptionController extends Controller
         // We stored our reference as client_reference_id when creating the session
         $reference = $response->json('client_reference_id');
 
-        if (!$reference || !preg_match('/^VO-SUB-[A-Z0-9]{10}$/', $reference)) {
+        if (! $reference || ! preg_match('/^VO-SUB-[A-Z0-9]{10}$/', $reference)) {
             Log::error("Stripe callback missing valid client_reference_id. session_id: {$sessionId}");
+
             return redirect()->route('verification.notice')
                 ->with('error', 'Payment session mismatch. Please contact support.');
         }
@@ -135,7 +140,7 @@ class SubscriptionController extends Controller
         DB::transaction(function () use ($reference, $gatewayData) {
             $payment = Payment::where('reference', $reference)->lockForUpdate()->first();
 
-            if (!$payment || $payment->status === 'success') {
+            if (! $payment || $payment->status === 'success') {
                 return;
             }
 
@@ -143,21 +148,22 @@ class SubscriptionController extends Controller
             // Paystack returns amounts in kobo (integer); divide by 100 to get NGN.
             // Flutterwave and Stripe return amounts in the major currency unit.
             $paidAmount = match ($payment->gateway) {
-                'paystack'    => isset($gatewayData['amount']) ? (float) $gatewayData['amount'] / 100 : null,
+                'paystack' => isset($gatewayData['amount']) ? (float) $gatewayData['amount'] / 100 : null,
                 'flutterwave' => isset($gatewayData['amount']) ? (float) $gatewayData['amount'] : null,
-                'stripe'      => isset($gatewayData['amount_total']) ? (float) $gatewayData['amount_total'] / 100 : null,
-                default       => null,
+                'stripe' => isset($gatewayData['amount_total']) ? (float) $gatewayData['amount_total'] / 100 : null,
+                default => null,
             };
 
             if ($paidAmount === null || $paidAmount < (float) $payment->amount) {
                 Log::error("Subscription payment amount mismatch for reference {$reference}. Expected: {$payment->amount}, Got: {$paidAmount}, Gateway: {$payment->gateway}");
+
                 return;
             }
 
             $payment->update([
-                'status'            => 'success',
+                'status' => 'success',
                 'gateway_reference' => $gatewayData['id'] ?? null,
-                'gateway_response'  => $gatewayData,
+                'gateway_response' => $gatewayData,
             ]);
 
             if ($payment->payable_type === UserSubscription::class && $payment->payable_id) {
@@ -165,9 +171,9 @@ class SubscriptionController extends Controller
                 if ($subscription) {
                     $plan = $subscription->plan;
                     $subscription->update([
-                        'status'    => 'active',
+                        'status' => 'active',
                         'starts_at' => now(),
-                        'ends_at'   => now()->addDays($plan?->duration_days ?? 30),
+                        'ends_at' => now()->addDays($plan?->duration_days ?? 30),
                     ]);
                     Log::info("Subscription {$subscription->id} activated via {$payment->gateway} callback for user {$payment->user_id}");
                 }

@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\InspectionSchedule;
-use App\Models\User;
 use App\Models\VerificationRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -28,24 +27,24 @@ class InspectionController extends Controller
         $request->validate([
             'inspector_id' => ['required', 'exists:users,id'],
             'scheduled_at' => ['required', 'date', 'after:now'],
-            'location'     => ['required', 'string', 'max:255'],
-            'notes'        => ['nullable', 'string', 'max:1000'],
+            'location' => ['required', 'string', 'max:255'],
+            'notes' => ['nullable', 'string', 'max:1000'],
         ]);
 
         InspectionSchedule::create([
             'verification_request_id' => $verification->id,
-            'inspector_id'            => $request->inspector_id,
-            'scheduled_at'            => $request->scheduled_at,
-            'location'                => $request->location,
-            'notes'                   => $request->notes,
-            'status'                  => 'scheduled',
+            'inspector_id' => $request->inspector_id,
+            'scheduled_at' => $request->scheduled_at,
+            'location' => $request->location,
+            'notes' => $request->notes,
+            'status' => 'scheduled',
         ]);
 
         // Update the verification status
         $verification->update([
-            'status'        => 'inspection_scheduled',
+            'status' => 'inspection_scheduled',
             'current_stage' => 'field_inspection',
-            'stage_order'   => 3,
+            'stage_order' => 3,
         ]);
 
         return back()->with('success', 'Inspection scheduled successfully.');
