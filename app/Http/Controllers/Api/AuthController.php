@@ -338,10 +338,18 @@ class AuthController extends Controller
     {
         $request->validate(['email' => ['required', 'email']]);
 
-        // Always return 200 with a generic message to avoid account enumeration
-        $status = Password::sendResetLink($request->only('email'));
+        // Always return 200 with a generic message to avoid account enumeration.
+        // A mail-transport failure must not bubble up as a 500 either — that
+        // would reveal that the address exists (unknown emails never mail).
+        try {
+            Password::sendResetLink($request->only('email'));
+        } catch (Throwable $e) {
+            Log::error('API password-reset link dispatch failed: '.$e->getMessage());
+        }
 
-        return response()->json(['message' => __($status)]);
+        AuditLog::record('password_reset_link_requested_api', "Password reset link requested via API for {$request->email}");
+
+        return response()->json(['message' => 'If that email is registered, a reset link has been sent.']);
     }
 
     /**
@@ -364,11 +372,17 @@ class AuthController extends Controller
                 ])->save();
 
                 event(new PasswordReset($user));
+                AuditLog::record('password_reset_api', "Password reset completed via API for {$user->email}", $user);
             }
         );
 
         if ($status !== Password::PASSWORD_RESET) {
-            return response()->json(['message' => __($status)], 422);
+            AuditLog::record('password_reset_failed_api', "Password reset failed via API for {$request->email} ({$status})");
+
+            // One generic message for every failure reason (unknown email,
+            // invalid/expired token, throttled) so this endpoint cannot be
+            // used to enumerate registered addresses.
+            return response()->json(['message' => 'Unable to reset the password. The reset link is invalid or has expired.'], 422);
         }
 
         return response()->json(['message' => 'Password has been reset successfully. You can now sign in.']);

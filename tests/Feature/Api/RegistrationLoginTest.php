@@ -144,8 +144,21 @@ class RegistrationLoginTest extends TestCase
 
     public function test_forgot_password_response_does_not_reveal_accounts(): void
     {
-        $this->postJson('/api/v1/auth/forgot-password', ['email' => 'ghost@example.test'])
-            ->assertOk();
+        Notification::fake();
+
+        $user = $this->newUser();
+
+        $generic = 'If that email is registered, a reset link has been sent.';
+
+        // Registered and unknown addresses receive the identical response...
+        $known = $this->postJson('/api/v1/auth/forgot-password', ['email' => $user->email])->assertOk();
+        $unknown = $this->postJson('/api/v1/auth/forgot-password', ['email' => 'ghost@example.test'])->assertOk();
+
+        $this->assertSame($generic, $known->json('message'));
+        $this->assertSame($known->json('message'), $unknown->json('message'));
+
+        // ...but only the registered address actually receives the email
+        Notification::assertSentTo($user, ResetPassword::class);
     }
 
     public function test_password_reset_flow(): void
@@ -156,6 +169,12 @@ class RegistrationLoginTest extends TestCase
 
         $this->postJson('/api/v1/auth/forgot-password', ['email' => $user->email])
             ->assertOk();
+
+        // Reset-link request is audited
+        $this->assertDatabaseHas('audit_logs', [
+            'action' => 'password_reset_link_requested_api',
+            'description' => "Password reset link requested via API for {$user->email}",
+        ]);
 
         Notification::assertSentTo($user, ResetPassword::class);
 
@@ -174,6 +193,12 @@ class RegistrationLoginTest extends TestCase
             'password' => 'brand-new-pass',
             'password_confirmation' => 'brand-new-pass',
         ])->assertOk();
+
+        // Successful reset is audited (parity with the web flow)
+        $this->assertDatabaseHas('audit_logs', [
+            'action' => 'password_reset_api',
+            'model_id' => $user->id,
+        ]);
 
         // Old password no longer works; the new one does
         $this->postJson('/api/v1/auth/login', [
@@ -196,7 +221,11 @@ class RegistrationLoginTest extends TestCase
             'email' => $user->email,
             'password' => 'brand-new-pass',
             'password_confirmation' => 'brand-new-pass',
-        ])->assertStatus(422);
+        ])->assertStatus(422)
+            ->assertJsonPath('message', 'Unable to reset the password. The reset link is invalid or has expired.');
+
+        // Failed reset attempts are audited too
+        $this->assertDatabaseHas('audit_logs', ['action' => 'password_reset_failed_api']);
     }
 
     public function test_login_is_rate_limited_after_repeated_failures(): void

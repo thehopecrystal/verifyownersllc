@@ -140,6 +140,81 @@ logging and automatic assignment of the free plan.
 
 ---
 
+### POST /auth/forgot-password
+Request a password-reset email. The response is identical whether or not the
+email is registered (prevents account enumeration).
+
+**Rate Limit:** 5 requests/minute
+**Auth:** None
+
+**Request Body:**
+```json
+{
+    "email": "user@example.com"
+}
+```
+
+**Success Response (200):**
+```json
+{
+    "message": "If that email is registered, a reset link has been sent."
+}
+```
+
+**Notes:**
+- The same generic 200 response is returned whether or not the email exists —
+  the endpoint cannot be used to enumerate registered accounts.
+- The emailed link expires after 15 minutes (see `config/auth.php`).
+- The password broker additionally throttles repeat requests for the same
+  email to one per 300 seconds.
+- The email links to the web app (`/reset-password/{token}`); API clients may
+  extract the `token` from the link and call `POST /auth/reset-password`
+  directly.
+
+---
+
+### POST /auth/reset-password
+Complete a password reset using the token from the reset email.
+
+**Rate Limit:** 5 requests/minute
+**Auth:** None
+
+**Request Body:**
+```json
+{
+    "token": "1a2b3c4d5e...",
+    "email": "user@example.com",
+    "password": "NewSecurePass123",
+    "password_confirmation": "NewSecurePass123"
+}
+```
+
+**Success Response (200):**
+```json
+{
+    "message": "Password has been reset successfully. You can now sign in."
+}
+```
+
+**Error Response (422) — invalid/expired token, unknown email, or throttled:**
+```json
+{
+    "message": "Unable to reset the password. The reset link is invalid or has expired."
+}
+```
+
+**Notes:**
+- `password` must be at least 8 characters and match `password_confirmation`.
+- Every failure reason (unknown email, invalid/expired token, throttled)
+  returns the same generic 422 message — the endpoint cannot be used to
+  enumerate registered accounts.
+- Tokens already issued for the account remain valid until they expire;
+  clients should sign in again with the new password.
+- Both successful and failed attempts are recorded in the audit log
+  (`password_reset_api`, `password_reset_failed_api`).
+
+---
+
 ### POST /auth/logout
 Revoke the current API token.
 
@@ -894,6 +969,7 @@ via `POST /auth/login`.
 |------|---------|---------|
 | 2026-07-25 | v1.0 | Initial API release |
 | 2026-10-12 | v1.1 | Added `POST /auth/register` and `DELETE /account`; JWT token lifetime increased to 24 hours (`JWT_TTL=1440`) |
+| 2026-10-14 | v1.2 | Added `POST /auth/forgot-password` and `POST /auth/reset-password`; password-reset audit events (`password_reset_link_requested_api`, `password_reset_api`, `password_reset_failed_api`) |
 
 ---
 
